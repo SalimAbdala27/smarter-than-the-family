@@ -10,6 +10,7 @@ const URL = `http://localhost:${process.env.PORT}`;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const emit = (s, ev, d) => new Promise((r) => s.emit(ev, d, r));
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
+const LS = require('../server/games/longshots')._questions;
 const WORDS = ['soggy', 'Slough', 'badger', 'Greggs', 'twerking', 'Blimey', '47', 'gravy', 'Danny Dyer', 'crumpets'];
 
 function bot(name) {
@@ -46,6 +47,15 @@ function act(b) {
     }
     if (g.screen === 'guess' && g.isImposter) once(`ig${g.round}`, () => send('guess', { text: 'pizza' }));
   }
+  if (g.id === 'longshots' && g.screen === 'shot' && !g.myShot) {
+    once(`ls${g.n}`, () => {
+      const q = LS.find((x) => x.q === g.question);
+      // ALI always says the obvious answer, BEX copies it (crowded box), CHAZ goes rare, DEV talks nonsense.
+      const byTier = q.answers.slice().sort((a, b) => a.tier - b.tier);
+      const text = { ALI: byTier[0].name, BEX: byTier[0].name, CHAZ: byTier[byTier.length - 1].name.toUpperCase(), DEV: 'my nan' }[b.name] || pick(q.answers).name;
+      send('shoot', { text });
+    });
+  }
   if (g.id === 'doodle') {
     if (g.screen === 'draw' && g.prompt && !g.myDrawn) once(`dd${g.round}`, () => send('drawing', { s: [{ c: 1, w: 10, p: [100, 100, 500, 500, 900, 200] }, { c: 9, w: 999, p: [5000, -3] }] }));
     if (g.screen === 'lie' && !g.isArtist && !g.myLie) once(`ddl${g.round}-${g.di}`, () => send('lie', { text: `${b.name} fake ${pick(WORDS)}` }));
@@ -72,7 +82,7 @@ async function playGame(host, bots, gameId, options) {
     if (!g) return;
     seen.add(g.screen);
     // Host skips the "look at the screen" pauses so the test runs fast.
-    if (['reveal', 'battleResult', 'scores', 'board', 'finalResult', 'chaseIntro', 'chaseReveal', 'review', 'roundScores', 'stopping', 'discuss', 'votereveal', 'roundResult', 'pickReveal'].includes(g.screen) && !(g.id === 'imposter' && g.screen === 'reveal')) {
+    if (['reveal', 'battleResult', 'scores', 'board', 'finalResult', 'chaseIntro', 'chaseReveal', 'review', 'roundScores', 'stopping', 'discuss', 'votereveal', 'roundResult', 'pickReveal', 'table'].includes(g.screen) && !(g.id === 'longshots' && g.screen === 'replay') && !(g.id === 'imposter' && g.screen === 'reveal')) {
       setTimeout(() => host.emit('host:action', { type: 'next' }), 30);
     }
     if (g.id === 'storytime' && g.screen === 'results') finished(st);
@@ -159,15 +169,39 @@ async function playGame(host, bots, gameId, options) {
   if (!r.st.game.scores.some((x) => x.score > 0)) throw new Error('nobody scored in imposter');
 
   await emit(host, 'host:action', { type: 'lobby' });
-  let drawingSeen = null;
-  const dwatch = (st) => { const g = st.game; if (g && g.id === 'doodle' && g.screen === 'lie' && !drawingSeen) drawingSeen = g.drawing; if (g && g.id === 'doodle' && g.screen === 'draw' && g.prompt) throw new Error('host can see a prompt'); };
-  host.on('state', dwatch);
-  r = await playGame(host, bots, 'doodle', { drawRounds: 2 });
-  host.off('state', dwatch);
-  console.log('Doodle Bluff ✓ screens:', [...r.seen].join(' → '));
-  console.log('    scores:', r.st.game.scores.map((x) => `${x.name} ${x.score}`).join(', '));
-  if (!r.st.game.scores.some((x) => x.score > 0)) throw new Error('nobody scored in doodle');
-  if (!drawingSeen || drawingSeen.s.length !== 2 || drawingSeen.s[1].p[0] !== 1000 || drawingSeen.s[1].c !== 7) throw new Error(`drawing not cleaned: ${JSON.stringify(drawingSeen)}`);
+  // Doodle Bluff is locked: it must refuse to start and stay off the lobby's pickable list.
+  const locked = await emit(host, 'host:action', { type: 'start', data: { gameId: 'doodle', options: {} } });
+  if (!locked.error || !/locked/.test(locked.error)) throw new Error(`doodle should be locked, got ${JSON.stringify(locked)}`);
+  if (!bots[0].state.games.find((x) => x.id === 'doodle').locked) throw new Error('doodle not marked locked in lobby');
+  console.log('Doodle Bluff locked ✓');
+
+  // Longshots: on the first replay the host allows DEV's off-list answer, then the game plays out.
+  let allowed = null;
+  const lsWatch = (st) => {
+    const g = st.game;
+    if (!g || g.id !== 'longshots' || g.screen !== 'replay') return;
+    const key = `${g.n}`;
+    if (lsWatch.done === key) return;
+    const rows = Object.fromEntries(g.rows.map((x) => [x.player.name, x]));
+    if (!allowed) {
+      if (!(rows.ALI.tier === 1 && rows.ALI.crowded && rows.ALI.yards === 3)) throw new Error(`ALI should be a crowded tap-in: ${JSON.stringify(rows.ALI)}`);
+      if (!(rows.CHAZ.tier >= 2 && !rows.CHAZ.crowded)) throw new Error(`CHAZ should be a rare goal: ${JSON.stringify(rows.CHAZ)}`);
+      if (rows.DEV.allowed) { allowed = rows.DEV; lsWatch.done = key; setTimeout(() => host.emit('host:action', { type: 'next' }), 50); return; }
+      if (rows.DEV.tier !== 0) throw new Error('DEV nonsense should be saved');
+      host.emit('host:action', { type: 'toggle', data: { pid: rows.DEV.player.id } });
+      return;
+    }
+    lsWatch.done = key;
+    setTimeout(() => host.emit('host:action', { type: 'next' }), 50);
+  };
+  host.on('state', lsWatch);
+  r = await playGame(host, bots, 'longshots', { packs: ['football', 'culture'], shots: 7 });
+  host.off('state', lsWatch);
+  if (!allowed || allowed.yards !== 30) throw new Error(`host allow did not give 30 yards: ${JSON.stringify(allowed)}`);
+  console.log('Longshots ✓ screens:', [...r.seen].join(' → '));
+  console.log('    yards:', r.st.game.scores.map((x) => `${x.name} ${x.score}`).join(', '));
+  const lsScore = Object.fromEntries(r.st.game.scores.map((x) => [x.name, x.score]));
+  if (!(lsScore.CHAZ > lsScore.ALI && lsScore.ALI === lsScore.BEX && lsScore.DEV === 30)) throw new Error('Longshots scoring looks wrong');
 
   await emit(host, 'host:action', { type: 'lobby' });
   // Shuffle a look and change colour in the lobby.

@@ -10,6 +10,7 @@ const AWARDS = [
   ['fooler', 'Master Bluffer', '🎭', (n) => `Fooled people with fake titles ${n} time${n === 1 ? '' : 's'}`],
   ['artist', 'Picasso', '🎨', (n) => `People guessed their drawings ${n} time${n === 1 ? '' : 's'}`],
   ['detective', 'Sherlock', '🔍', (n) => `Voted for the imposter ${n} time${n === 1 ? '' : 's'}`],
+  ['worldie', 'Worldie Merchant', '🚀', (n) => `${n} Longshots goal${n === 1 ? '' : 's'} from 50 yards or more`],
   ['quizRight', 'Brain Box', '🧠', (n) => `${n} quiz answer${n === 1 ? '' : 's'} right`],
   ['busStops', 'Bus Driver', '🚌', (n) => `Stopped the bus ${n} time${n === 1 ? '' : 's'}`],
   ['original', 'Original Thinker', '💡', (n) => `${n} Stop the Bus answer${n === 1 ? '' : 's'} nobody else had`],

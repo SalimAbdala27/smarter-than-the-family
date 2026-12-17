@@ -126,6 +126,7 @@
     } else if (g.id === 'stopthebus' && g.screen === 'roundScores') kind = g.myPoints > 0 ? 'good' : null;
     else if (g.id === 'imposter' && g.screen === 'roundResult') kind = g.gained && g.gained[me] > 0 ? 'good' : 'bad';
     else if (g.id === 'doodle' && g.screen === 'pickReveal' && g.myResult) kind = g.myResult;
+    else if (g.id === 'longshots' && g.screen === 'replay' && g.mine) kind = g.mine.tier >= 5 ? 'big' : g.mine.tier ? 'good' : 'bad';
     else if (g.id === 'awards' && g.screen === 'award' && g.award.winners.some((w) => w.id === me)) { setTimeout(() => window.CW.feedback('big', main), 2050); return true; }
     else if ((g.screen === 'over' || g.screen === 'results') && g.scores && g.scores[0] && g.scores[0].id === me && g.scores[0].score > 0) kind = 'big';
     if (!kind) return false;
@@ -445,6 +446,24 @@
       award: (g) => `<div class="wait"><div><div class="big">${g.award.emoji}</div><h1 style="margin-top:12px">${esc(g.award.title)}</h1><p class="dim">Look at the big screen…</p>${g.mine.length ? `<p>Your awards: <b>${g.mine.map(esc).join(', ')}</b></p>` : ''}</div></div>`,
       finale: (g) => `<h1>Tonight's awards</h1>${g.all.map((a) => `<div class="opt-btn ${a.winners.some((w) => w.id === state.me.id) ? 'sel' : ''}"><small>${esc(a.line)}</small>${a.emoji} ${esc(a.title)}: ${a.winners.map((w) => esc(w.name)).join(' & ')}</div>`).join('')}`,
     },
+    longshots: {
+      shot: (g) => {
+        if (g.myShot) return wait('⚽', 'Shot taken!', `“${esc(g.myShot)}”`);
+        return `${timer()}<div class="kicker" style="text-align:left">SHOT ${g.n} OF ${g.total}</div>
+          <div class="ls-q">${esc(g.question)}</div>
+          <div class="stack"><input class="field" data-key="ls${g.gid}-${g.n}" id="lsShot" maxlength="50" placeholder="Your answer…" autocomplete="off" autocapitalize="words" enterkeyhint="go">
+          <button class="btn block" id="lsShoot">Shoot ⚽</button></div>
+          <p class="ls-hint">Any right answer scores. The rarer it is, the more yards you get. Same answer as someone else? Crowded box, half the yards.</p>`;
+      },
+      replay: (g) => {
+        const m = g.mine;
+        if (!m) return wait('😴', 'No shot!', 'You got slide-tackled');
+        if (m.tier) return meBig('happy', `GOAL! ${m.yards} yards`, `${esc(m.band)}${m.crowded ? ' · someone said it too, so half' : ''}`);
+        return meBig('sad', 'SAVED!', `“${esc(m.text)}” isn't on our list. The host can allow it on the TV.`);
+      },
+      table: (g) => `<h1>The table</h1>${scoreboard(g.scores)}`,
+      over: (g) => `<h1>Final table</h1>${scoreboard(g.scores)}`,
+    },
     pubquiz: {
       question: (g) => {
         const q = g.question;
@@ -595,6 +614,13 @@
       refreshStop();
       const stopBtn = $('#stopBus');
       if (stopBtn) stopBtn.onclick = () => { stbInputs.forEach(sendFill); send('stop'); };
+    }
+    // Longshots
+    const lsIn = $('#lsShot');
+    if (lsIn) {
+      const go = () => { const v = lsIn.value.trim(); if (!v) return lsIn.focus(); send('shoot', { text: v }); return undefined; };
+      $('#lsShoot').onclick = go;
+      lsIn.onkeydown = (e) => { if (e.key === 'Enter') go(); };
     }
     // Doodle Bluff
     if (g.id === 'doodle') {

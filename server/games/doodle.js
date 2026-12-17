@@ -32,7 +32,7 @@ function cleanDrawing(d) {
 
 class Doodle extends BaseGame {
   static get meta() {
-    return { id: 'doodle', name: 'Doodle Bluff', tagline: 'Draw something daft on your phone. Everyone writes a fake title. Spot the real one.', minPlayers: 3, maxPlayers: 10 };
+    return { id: 'doodle', name: 'Doodle Bluff', tagline: 'Draw something daft on your phone. Everyone writes a fake title. Spot the real one.', minPlayers: 3, maxPlayers: 10, locked: 'Being improved. Back soon!' };
   }
 
   start() {

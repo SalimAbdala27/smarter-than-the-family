@@ -159,6 +159,7 @@ class Room {
   startGame(gameId, options = {}) {
     const Game = GAMES[gameId];
     if (!Game) return { error: 'Unknown game' };
+    if (Game.meta.locked) return { error: `${Game.meta.name} is locked for now. ${Game.meta.locked}` };
     const count = this.connectedPlayers.length;
     if (count < Game.meta.minPlayers) return { error: `${Game.meta.name} needs at least ${Game.meta.minPlayers} players` };
     // Drop anyone who left during the lobby so turns aren't wasted on them.

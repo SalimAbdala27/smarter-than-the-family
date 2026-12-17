@@ -95,6 +95,7 @@
     storytime: { bpm: 92, key: 65, prog: [[0, 4, 7], [7, 11, 14], [9, 12, 16], [5, 9, 12]], bass: [0, 8], hat: 4, arp: 0.3, wave: 'triangle' },
     headtohead: { bpm: 124, key: 55, prog: [[0, 4, 7], [10, 14, 17], [5, 9, 12], [7, 11, 14]], bass: [0, 3, 8, 11], hat: 2, arp: 0.3, wave: 'square' },
     doodle: { bpm: 104, key: 64, prog: [[0, 4, 7], [5, 9, 12], [9, 12, 16], [7, 11, 14]], bass: [0, 6, 10], hat: 2, arp: 0.45, wave: 'triangle' },
+    longshots: { bpm: 128, key: 59, prog: [[0, 4, 7], [5, 9, 12], [9, 12, 16], [7, 11, 14]], bass: [0, 3, 6, 8, 11, 14], hat: 1, arp: 0.3, wave: 'square' },
     awards: { bpm: 96, key: 60, prog: [[0, 4, 7], [5, 9, 12], [7, 11, 14], [0, 4, 7]], bass: [0, 8], hat: 4, arp: 0.5, wave: 'triangle' },
   };
   const M = { theme: null, next: null, step: 0, at: 0, timer: null, seed: 1 };
@@ -266,6 +267,7 @@
     night: () => `<div class="moon"></div>${Array.from({ length: 70 }, () => `<b class="star" style="left:${r(0, 100)}%;top:${r(0, 85)}%;--s:${r(1, 3.2).toFixed(1)}px;animation-duration:${r(2, 6).toFixed(1)}s;animation-delay:-${r(0, 6).toFixed(1)}s"></b>`).join('')}<b class="shooting"></b>`,
     arena: () => '<b class="lamp pink"></b><b class="lamp blue"></b><div class="split"></div>',
     paper: () => `<div class="grid"></div>${Array.from({ length: 10 }, (_, i) => `<b class="doodle" style="left:${r(0, 92)}%;top:${r(0, 88)}%;animation-duration:${r(10, 20)}s;animation-delay:-${r(0, 20)}s;--rot:${r(-30, 30)}deg">${['✏️', '⭐', '🖍️', '☁️', '❤️', '🌀', '✨', '🎨', '💥', '🙂'][i]}</b>`).join('')}`,
+    stadium: () => `<div class="sky"></div><b class="flood l"></b><b class="flood r"></b><div class="grass"></div>${Array.from({ length: 30 }, () => `<b class="flash" style="left:${r(2, 98)}%;top:${r(30, 52)}%;animation-duration:${r(2, 7).toFixed(1)}s;animation-delay:-${r(0, 7).toFixed(1)}s"></b>`).join('')}`,
     stage: () => `<div class="curtain l"></div><div class="curtain r"></div>${Array.from({ length: 40 }, () => `<b class="sparkle" style="left:${r(0, 100)}%;top:${r(0, 100)}%;animation-duration:${r(1.5, 4).toFixed(1)}s;animation-delay:-${r(0, 4).toFixed(1)}s"></b>`).join('')}`,
   };
   let currentScene = null;

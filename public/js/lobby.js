@@ -6,6 +6,8 @@
   function html(state) {
     const games = state.games;
     if (!pick.gameId) pick.gameId = state.lastGameId || games[0].id;
+    const chosen = games.find((x) => x.id === pick.gameId);
+    if (!chosen || chosen.locked) pick.gameId = games.find((x) => !x.locked).id;
     const n = state.players.filter((p) => p.connected).length;
     const g = games.find((x) => x.id === pick.gameId);
     const o = pick.options;
@@ -27,6 +29,11 @@
           <button class="toggle ${o.mode === 'random' ? 'on' : ''}" data-mode="random">🎲 Random categories each round</button></div>
         <div class="opts">${[3, 5].map((r) => `<button class="toggle ${o.rounds === r ? 'on' : ''}" data-rounds="${r}">${r} rounds</button>`).join('')}</div>`;
     }
+    if (g.id === 'longshots') {
+      const packs = o.packs || ['football', 'culture'];
+      opts += `<div class="opts">${[['football', '⚽ Football'], ['culture', '📱 Pop culture & more']].map(([id, label]) => `<button class="toggle ${packs.includes(id) ? 'on' : ''}" data-pack="${id}">${label}</button>`).join('')}</div>
+        <div class="opts">${[7, 10].map((n) => `<button class="toggle ${(o.shots || 7) === n ? 'on' : ''}" data-shots="${n}">${n} shots</button>`).join('')}</div>`;
+    }
     if (g.id === 'doodle') {
       opts += `<div class="opts">${[1, 2].map((r) => `<button class="toggle ${o.drawRounds === r ? 'on' : ''}" data-drounds="${r}">${r === 1 ? 'One drawing each' : 'Two drawings each'}</button>`).join('')}</div>`;
     }
@@ -34,7 +41,7 @@
       opts += `<div class="opts">${[3, 5].map((r) => `<button class="toggle ${o.rounds === r ? 'on' : ''}" data-rounds="${r}">${r} rounds</button>`).join('')}</div>
         <div class="opts">${[1, 2].map((n) => `<button class="toggle ${o.passes === n ? 'on' : ''}" data-passes="${n}">${n === 1 ? 'One clue each' : 'Two clues each'}</button>`).join('')}</div>`;
     }
-    if (state.ai && !['stopthebus', 'imposter', 'doodle'].includes(g.id)) {
+    if (state.ai && !['stopthebus', 'imposter', 'doodle', 'longshots'].includes(g.id)) {
       opts += `<div class="opts"><button class="toggle ${o.fresh ? 'on' : ''}" data-fresh="1">✨ Fresh content from Claude</button></div>`;
     }
     const need = g.minPlayers;
@@ -50,8 +57,8 @@
     return `${crewPick}
       <div class="games">
         ${games.map((x) => `
-          <button class="game-card ${x.id === pick.gameId ? 'sel' : ''}" data-game="${x.id}">
-            <h3>${esc(x.name)}</h3><p>${esc(x.tagline)} · ${x.minPlayers}+ players</p>
+          <button class="game-card ${x.id === pick.gameId ? 'sel' : ''} ${x.locked ? 'locked' : ''}" ${x.locked ? 'disabled' : `data-game="${x.id}"`}>
+            <h3>${x.locked ? '🔒 ' : ''}${esc(x.name)}</h3><p>${x.locked ? esc(x.locked) : `${esc(x.tagline)} · ${x.minPlayers}+ players`}</p>
           </button>`).join('')}
       </div>
       ${opts}
@@ -77,6 +84,14 @@
     root.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => { pick.options.mode = b.dataset.mode; rerender(); }));
     root.querySelectorAll('[data-passes]').forEach((b) => b.addEventListener('click', () => { pick.options.passes = Number(b.dataset.passes); rerender(); }));
     root.querySelectorAll('[data-rounds]').forEach((b) => b.addEventListener('click', () => { pick.options.rounds = Number(b.dataset.rounds); rerender(); }));
+    root.querySelectorAll('[data-pack]').forEach((b) => b.addEventListener('click', () => {
+      const cur = pick.options.packs || ['football', 'culture'];
+      const id = b.dataset.pack;
+      const next = cur.includes(id) ? cur.filter((x) => x !== id) : cur.concat(id);
+      pick.options.packs = next.length ? next : cur; // always keep at least one
+      rerender();
+    }));
+    root.querySelectorAll('[data-shots]').forEach((b) => b.addEventListener('click', () => { pick.options.shots = Number(b.dataset.shots); rerender(); }));
     root.querySelectorAll('[data-drounds]').forEach((b) => b.addEventListener('click', () => { pick.options.drawRounds = Number(b.dataset.drounds); rerender(); }));
     root.querySelectorAll('[data-fresh]').forEach((b) => b.addEventListener('click', () => { pick.options.fresh = !pick.options.fresh; rerender(); }));
     const ct = root.querySelector('#customTopic');

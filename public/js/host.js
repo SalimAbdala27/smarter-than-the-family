@@ -79,7 +79,7 @@
   }
 
   // ---------- look and sound per game ----------
-  const THEME = { pubquiz: ['pub', 'pubquiz'], stopthebus: ['road', 'stopthebus'], imposter: ['spot', 'imposter'], storytime: ['night', 'storytime'], headtohead: ['arena', 'headtohead'], doodle: ['paper', 'doodle'], awards: ['stage', 'awards'] };
+  const THEME = { pubquiz: ['pub', 'pubquiz'], stopthebus: ['road', 'stopthebus'], imposter: ['spot', 'imposter'], storytime: ['night', 'storytime'], headtohead: ['arena', 'headtohead'], doodle: ['paper', 'doodle'], awards: ['stage', 'awards'], longshots: ['stadium', 'longshots'] };
   // Screens that update the same "card" in place rather than moving to a new one.
   const SAME_CARD = { pubquiz: { reveal: 'question' }, headtohead: { battleResult: 'battle', finalResult: 'finalVote' }, stopthebus: { stopping: 'write' }, doodle: { pickReveal: 'pick' } };
   function cardKey(g) {
@@ -109,6 +109,7 @@
     else if (sc === 'chaseReveal' && g.chase && g.chase.log && g.chase.log.caught.length) jingle([523, 415, 330, 262]);
     else if (g.id === 'awards' && sc === 'award') { window.CW.audio.duck(true); sfx.drumroll(2); sfx.fanfare(2.05); setTimeout(() => window.CW.confetti(g.award.final ? 220 : 90, { spread: 0.6 }), 2050); }
     else if (g.id === 'awards' && sc === 'intro') sfx.sting();
+    else if (g.id === 'longshots' && sc === 'replay') g.rows.forEach((r, i) => setTimeout(() => { sfx.swoosh(); setTimeout(() => (r.tier >= 4 ? sfx.cheer() : r.tier ? sfx.ding() : sfx.buzzer()), 700); }, 800 + i * 1300));
     else if (g.id === 'doodle' && sc === 'pickReveal') { g.reveal.forEach((o, i) => setTimeout(() => (o.truth ? sfx.ding() : sfx.pop()), 600 + i * 1700)); if (g.reveal.length) sfx.drumroll(0.6 + (g.reveal.length - 1) * 1.7); }
     else if (g.id === 'pubquiz' && sc === 'reveal') {
       window.CW.audio.duck(true);
@@ -386,6 +387,21 @@
         <div class="aw-grid">${g.all.filter((a) => !a.final).map(awCard).join('') || (g.all.length ? '' : '<p class="dim">Play a few games first!</p>')}</div>
         ${g.all.filter((a) => a.final).map((a) => awCard(a, g.all.length)).join('')}`,
     },
+    longshots: {
+      shot: (g) => `${timerBar()}
+        <div class="kicker">LONGSHOTS · SHOT ${g.n} OF ${g.total} · ${g.pack === 'football' ? '⚽ FOOTBALL' : '📱 POP CULTURE'}</div>
+        <div class="big-q" style="margin-top:2vh">${esc(g.question)}</div>
+        <p class="center dim" style="font-size:1.2em;margin:1vh 0 2vh">Any right answer scores. <b style="color:var(--yellow)">The rarer it is, the further out you shoot from.</b></p>
+        <div class="ls-bands">${LS_BANDS.map(([y, n]) => `<span><b>${y}</b> yds ${n}</span>`).join('')}</div>
+        ${crowd(state.players.filter((p) => p.connected).map((p) => ({ ...p, state: g.taken.includes(p.id) ? 'done' : 'typing' })))}`,
+      replay: (g) => `
+        <div class="kicker">SHOT ${g.n} OF ${g.total} · THE REPLAY</div>
+        <div class="big-q" style="font-size:2.2em;margin:1vh 0 2vh">${esc(g.question)}</div>
+        <div class="ls-pitch">${g.rows.map((r, i) => lsLane(r, i)).join('') || '<p class="dim center">Nobody took a shot!</p>'}</div>
+        <div class="ls-missed" style="--d:${1.4 + g.rows.length * 1.3}s">${g.missed.length ? `🚀 Worldies nobody went for: <b>${g.missed.map(esc).join(' · ')}</b>` : ''} <span class="dim">(${g.count} right answers on our list)</span></div>`,
+      table: (g) => `<div class="banner">THE TABLE</div><p class="center dim">After ${g.n} of ${g.total} shots, in yards</p>${scoreboard(g.scores)}`,
+      over: (g) => winner(g.scores),
+    },
     pubquiz: {
       question: (g) => `${timerBar()}${quizBody(g, false)}`,
       reveal: (g) => quizBody(g, true),
@@ -393,6 +409,26 @@
       over: (g) => winner(g.scores),
     },
   };
+
+  // ---------- Longshots replay lanes ----------
+  const LS_BANDS = [[6, 'Tap-in'], [18, 'Edge of the box'], [30, 'Long range'], [50, 'Halfway line'], [100, "Keeper's goal"]];
+  // Distance from goal as a % of the lane (square-root scale so short shots don't all bunch up).
+  const lsPos = (y) => Math.round(Math.sqrt(y / 100) * 86);
+  function lsLane(r, i) {
+    const full = r.tier ? [6, 18, 30, 50, 100][r.tier - 1] : 40;
+    const from = 94 - lsPos(full);
+    const mood = r.tier ? 'happy' : 'sad';
+    return `<div class="ls-lane ${r.tier ? 'goal' : 'saved'} ${r.tier >= 4 ? 'worldie' : ''}" style="--i:${i};--from:${from}%">
+      <div class="who"><span class="mini">${window.CW.avatar(r.player, mood)}</span><span>${esc(r.player.name)}</span></div>
+      <div class="ls-track">
+        ${LS_BANDS.map(([y]) => `<i class="ls-mark" style="left:${94 - lsPos(y)}%"><b>${y}</b></i>`).join('')}
+        <span class="net"></span><span class="ball">⚽</span>${r.tier ? '' : '<span class="glove">🧤</span>'}
+      </div>
+      <div class="res"><b>“${esc(r.text)}”</b>
+        <span>${r.tier ? `<em>${r.yards}</em> yds · ${esc(r.band)}${r.crowded ? ' · crowded box, half' : ''}${r.allowed ? ' · allowed' : ''}` : '<em class="no">SAVED</em>'}</span>
+        ${r.answer ? '' : `<button class="btn small ghost ls-allow" data-toggle="${r.player.id}">${r.allowed ? 'Undo' : 'Allow it'}</button>`}
+      </div></div>`;
+  }
 
   // Each drawing "draws itself" the first time the TV shows it.
   const drawnOnce = new Set();
