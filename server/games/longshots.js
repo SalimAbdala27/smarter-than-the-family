@@ -1,6 +1,6 @@
 'use strict';
 const { BaseGame, shuffle, pickFresh, clean } = require('./base');
-const BANK = require('../content/longshots');
+const BANK = [].concat(require('../content/longshots'), require('../content/longshots-football'), require('../content/longshots-culture'));
 const { norm } = require('../answers');
 
 // Longshots: every question has lots of right answers. Any right answer is a goal, but the rarer it is,
@@ -29,7 +29,7 @@ const squash = (s) => norm(s).replace(/ /g, '');
 function prepare(entry, i) {
   const answers = Object.entries(entry.a).map(([names, tier]) => {
     const all = names.split('|');
-    return { name: all[0], tier, forms: [...new Set(all.map(squash))] };
+    return { name: all[0], tier, forms: [...new Set(all.map(squash).filter(Boolean))] };
   });
   if (entry.people) {
     // A surname on its own counts if no other answer shares it.
