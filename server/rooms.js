@@ -8,6 +8,7 @@ const CODE_CHARS = 'BCDFGHJKLMNPQRSTVWXZ';
 const COLOURS = ['#ff5d73', '#ffb627', '#3ddc97', '#4cc9f0', '#b388ff', '#ff8fab', '#f9f871', '#00f5d4', '#ff9e00', '#9bf6ff'];
 const MAX_PLAYERS = 10;
 const MAX_NAME = 14;
+const KINDS = ['blob', 'cat', 'bear', 'bunny', 'frog', 'robot', 'alien', 'dino', 'monster', 'penguin'];
 const IDLE_ROOM_MS = 45 * 60 * 1000;
 const MAX_PHOTOS = 40;
 const MAX_PHOTOS_EACH = 6;
@@ -86,6 +87,7 @@ class Room {
       connected: true,
       score: 0,
       look: null, // null = drawn from their id; a number once they press Shuffle
+      kind: null, // which character (cat, robot…); null = picked from their id
     };
     this.players.push(player);
     return { player };
@@ -105,6 +107,13 @@ class Room {
     let n;
     do { n = crypto.randomInt(1, 100000); } while (n === p.look);
     p.look = n;
+    return { ok: true };
+  }
+
+  setKind(p, kind) {
+    if (this.game) return { error: 'Wait for the lobby' };
+    if (!KINDS.includes(kind)) return { error: 'Unknown character' };
+    p.kind = kind;
     return { ok: true };
   }
 
@@ -196,7 +205,7 @@ class Room {
     return {
       code: this.code,
       vipId: vip ? vip.id : null,
-      players: this.players.map((p) => ({ id: p.id, name: p.name, colour: p.colour, look: p.look, score: p.score, connected: p.connected })),
+      players: this.players.map((p) => ({ id: p.id, name: p.name, colour: p.colour, look: p.look, kind: p.kind, score: p.score, connected: p.connected })),
       games: Object.values(GAMES).map((G) => G.meta).filter((m) => !m.hidden),
       gamesPlayed: this.gamesPlayed,
       photoCount: this.photos.length,
@@ -217,7 +226,7 @@ class Room {
     return {
       ...this.baseView(),
       role: 'player',
-      me: { id: p.id, name: p.name, colour: p.colour, look: p.look, score: p.score, isVIP: this.vip && this.vip.id === p.id, photos: this.photoView(p) },
+      me: { id: p.id, name: p.name, colour: p.colour, look: p.look, kind: p.kind, score: p.score, isVIP: this.vip && this.vip.id === p.id, photos: this.photoView(p) },
       game: this.game ? this.game.playerView(p) : null,
     };
   }

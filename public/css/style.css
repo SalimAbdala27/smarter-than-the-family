@@ -737,3 +737,82 @@ body.player { min-height: 100dvh; }
 /* locked game */
 .game-card.locked { opacity: .45; cursor: not-allowed; filter: grayscale(.6); }
 .host-main:not(.settled) > .ls-missed { animation: fadeIn .6s both; animation-delay: var(--d, 3s); }
+
+/* ---------- character picker (phone lobby) ---------- */
+.kind-pick { display: flex; gap: 8px; overflow-x: auto; padding: 10px 4px 6px; margin: 6px -4px 0; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.kind-pick::-webkit-scrollbar { display: none; }
+.kind-pick .kind { flex: none; width: 66px; padding: 6px 4px 4px; border-radius: 14px; background: var(--panel); scroll-snap-align: center; display: flex; flex-direction: column; align-items: center; gap: 2px; transition: transform .2s, box-shadow .2s; }
+.kind-pick .kind .pic { width: 46px; height: 54px; display: block; }
+.kind-pick .kind small { font-size: .7em; font-weight: 700; color: var(--dim); }
+.kind-pick .kind.on { box-shadow: 0 0 0 3px var(--yellow); transform: translateY(-3px) scale(1.06); }
+.kind-pick .kind.on small { color: var(--yellow); }
+
+/* =================================================================== 3D */
+/* WebGL layers */
+#fx-3d { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: -1; pointer-events: none; }
+.stage-slot { position: relative; width: 100%; }
+.stage3d-host, .stage3d-host canvas { position: absolute; inset: 0; width: 100% !important; height: 100% !important; display: block; }
+.lobby-stage { height: 34vh; min-height: 220px; margin: -4px 0 12px; border-radius: 18px; overflow: hidden;
+  background: radial-gradient(ellipse 70% 60% at 50% 85%, #4b37a066, transparent 70%); }
+.podium-stage { height: 44vh; min-height: 280px; max-width: 80em; margin: -1vh auto -3vh; }
+.winner .podium-stage ~ .win-hero .win-name { font-size: 3.4em !important; }
+.winner .podium-stage ~ .board { max-width: 38em; font-size: .85em; }
+.solo-stage { width: 230px; height: 250px; margin: 0 auto; touch-action: pan-y; cursor: grab; }
+.solo-stage.small { width: 180px; height: 190px; }
+.solo-hint { font-size: .75em; margin-top: -6px; }
+.players-grid.names { display: flex; flex-wrap: wrap; justify-content: center; }
+.name-chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 4px 3px 12px; border-radius: 99px; background: var(--panel); box-shadow: inset 0 0 0 2px var(--c); font-weight: 700; font-size: .9em; }
+.name-chip.off { opacity: .45; }
+.name-chip .x { background: none; color: var(--dim); font-size: 1.1em; padding: 0 6px; }
+
+/* Room code as flipping 3D tiles */
+.code3d { display: flex; justify-content: center; gap: .12em; perspective: 600px; }
+.code3d span { display: inline-block; min-width: .9em; padding: .02em .08em; border-radius: .14em; background: linear-gradient(180deg, #3a2d78, #261c55);
+  box-shadow: 0 .09em 0 #120c2c, 0 .16em .3em #0008, inset 0 2px 0 #ffffff22; transform-style: preserve-3d;
+  animation: tileIn .8s cubic-bezier(.2,1.4,.4,1) both, tileSway 6s ease-in-out infinite; animation-delay: calc(var(--i) * .12s), calc(1s + var(--i) * .4s); }
+@keyframes tileIn { from { transform: rotateX(-110deg) translateY(-.3em); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes tileSway { 0%, 100% { transform: rotateY(0) rotateX(0); } 25% { transform: rotateY(14deg) rotateX(4deg); } 75% { transform: rotateY(-14deg) rotateX(-3deg); } }
+.settled .code3d span { animation: tileSway 6s ease-in-out infinite; animation-delay: calc(var(--i) * .4s); }
+
+/* Screens swing in with depth */
+.host-main { perspective: 1600px; perspective-origin: 50% 30%; }
+@keyframes sceneIn { from { opacity: 0; transform: translateY(40px) translateZ(-180px) rotateX(14deg); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+
+/* Answer tiles flip down from the top edge */
+.answers4, .chase-answers, .dd-opts { perspective: 900px; transform-style: preserve-3d; }
+@keyframes slam { from { opacity: 0; transform: rotateX(-100deg) translateZ(30px); transform-origin: 50% 0; } 70% { transform: rotateX(12deg); } to { opacity: 1; transform: none; transform-origin: 50% 0; } }
+@keyframes knockOut { 0% { opacity: 1; transform: none; } 100% { opacity: .22; transform: rotateY(28deg) scale(.94); filter: grayscale(.8); } }
+@keyframes winPulse { 0% { transform: rotateY(0) scale(1); box-shadow: 0 0 0 0 #fff0; outline: 6px solid #fff0; } 55% { transform: rotateY(360deg) scale(1.1); } 100% { transform: rotateY(360deg) scale(1.04); box-shadow: 0 0 60px 8px #fff8; outline: 6px solid #fff; } }
+
+/* Scoreboards flip like a departures board */
+.board { perspective: 900px; }
+.board .rowp.rise { animation-name: flipDown; transform-origin: 50% 0; }
+@keyframes flipDown { from { opacity: 0; transform: rotateX(-90deg); } 70% { transform: rotateX(10deg); } to { opacity: 1; transform: none; } }
+
+/* Extruded banners and chunky question text */
+.banner { text-shadow: 0 2px 0 rgba(0,0,0,.35), 0 4px 0 rgba(0,0,0,.3), 0 6px 0 rgba(0,0,0,.25), 0 8px 0 rgba(0,0,0,.2), 0 16px 28px rgba(0,0,0,.5); }
+.big-q { text-shadow: 0 3px 0 rgba(0,0,0,.3), 0 10px 24px rgba(0,0,0,.35); }
+.kicker { text-shadow: 0 2px 0 rgba(0,0,0,.4); }
+
+/* Lobby game cards tilt towards the pointer */
+.game-card { transform: perspective(800px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateZ(var(--tz, 0px)); transition: transform .25s ease-out, box-shadow .25s; transform-style: preserve-3d; will-change: transform; }
+.game-card.sel { --tz: 18px; box-shadow: 0 14px 28px #0007, 0 0 0 3px var(--yellow); }
+.game-card:hover:not(.locked) { --tz: 12px; }
+
+/* Buttons press down */
+.btn { transition: transform .08s, box-shadow .08s, filter .15s; }
+.btn:active:not(:disabled) { transform: translateY(3px) scale(.98); filter: brightness(.95); }
+.quiz-btns button, .opt-btn { transition: transform .08s; }
+.quiz-btns button:active, .opt-btn:active { transform: translateY(3px) scale(.97) rotateX(8deg); }
+
+/* Phone: wait screens and results flip in */
+@keyframes popBig { from { transform: perspective(500px) rotateY(-200deg) scale(.4); opacity: 0; } to { transform: none; opacity: 1; } }
+.phone-main { perspective: 1000px; }
+@keyframes phoneIn { from { opacity: 0; transform: translateY(16px) rotateX(-10deg); } to { opacity: 1; transform: none; } }
+
+@media (prefers-reduced-motion: reduce) { .code3d span, .game-card { animation: none !important; transform: none !important; } }
+.kind-pick { width: calc(100vw - 32px); max-width: 520px; margin-left: auto; margin-right: auto; box-sizing: border-box; }
+.code3d { font-size: .8em; }
+.join-box.compact .code3d { font-size: .68em; }
+.lobby-stage, .podium-stage { -webkit-mask-image: linear-gradient(#000 78%, transparent); mask-image: linear-gradient(#000 78%, transparent); }
+.solo-stage { -webkit-mask-image: radial-gradient(closest-side, #000 72%, transparent 100%); mask-image: radial-gradient(closest-side, #000 72%, transparent 100%); }

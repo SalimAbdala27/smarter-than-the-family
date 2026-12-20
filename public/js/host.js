@@ -78,6 +78,19 @@
     location.reload();
   }
 
+  // ---------- 3D stage (lobby line-up and winner's podium) ----------
+  let stageWant = null; // { mode, players } set by whichever view has a [data-stage] slot
+  const has3d = () => !!(window.CW.three && window.CW.three.enabled);
+  function mountStage() {
+    if (!has3d()) return;
+    const st = window.CW.three.stage();
+    const slot = main.querySelector('[data-stage]');
+    if (!slot || !stageWant) { st.park(); return; }
+    st.mount(slot);
+    st.show(stageWant.players, stageWant.mode);
+  }
+  window.addEventListener('cw3d-ready', () => { if (state && joinInfo) draw(); });
+
   // ---------- look and sound per game ----------
   const THEME = { pubquiz: ['pub', 'pubquiz'], stopthebus: ['road', 'stopthebus'], imposter: ['spot', 'imposter'], storytime: ['night', 'storytime'], headtohead: ['arena', 'headtohead'], doodle: ['paper', 'doodle'], awards: ['stage', 'awards'], longshots: ['stadium', 'longshots'] };
   // Screens that update the same "card" in place rather than moving to a new one.
@@ -100,6 +113,9 @@
     lastKey = key;
     const [bg, tune] = g ? (g.id === 'pubquiz' && g.screen.startsWith('chase') ? ['night', 'chase'] : THEME[g.id] || ['party', 'lobby']) : ['party', 'lobby'];
     window.CW.scene(bg);
+    const bg3 = has3d() ? window.CW.three.bg() : null;
+    if (bg3) bg3.setTheme(bg === 'night' && g && g.id === 'pubquiz' ? 'party' : bg);
+    if (bg3 && g && ['reveal', 'replay', 'over', 'results', 'finale', 'award', 'pickReveal', 'votereveal', 'battleResult', 'roundResult', 'chaseReveal'].includes(g.screen)) setTimeout(() => bg3.pulse(), g.screen === 'reveal' ? 1250 : 200);
     window.CW.music(tune);
     window.CW.audio.duck(false);
     if (newCard && g && g.screen !== 'loading') window.CW.wipe();
@@ -131,10 +147,12 @@
     document.title = `Are You Smarter Than ${s.crew.name}?`;
     window.CW.gid = g ? g.gid : '';
     topRight.innerHTML = `
+      <button class="btn small ghost" id="fx3d" title="3D effects">${localStorage.getItem('cw3d') === 'off' ? '<s>✨</s>' : '✨'}</button>
       <button class="btn small ghost" id="mus" title="Music">${musicOn ? '🎵' : '<s>🎵</s>'}</button>
       <button class="btn small ghost" id="snd" title="Sound">${sound ? '🔊' : '🔇'}</button>
       ${g ? `<span class="code-badge">Join at ${esc((joinInfo.base || '').replace(/^https?:\/\//, ''))} · <b>${s.code}</b></span>` : ''}`;
     $('#snd').onclick = () => { sound = !sound; window.CW.audio.sfxOn = sound; localStorage.setItem('cwSound', sound ? 'on' : 'off'); sfx.blip(); draw(); };
+    $('#fx3d').onclick = () => { localStorage.setItem('cw3d', localStorage.getItem('cw3d') === 'off' ? 'on' : 'off'); location.reload(); };
     $('#mus').onclick = () => { musicOn = !musicOn; window.CW.audio.musicOn = musicOn; localStorage.setItem('cwMusic', musicOn ? 'on' : 'off'); draw(); };
 
     if (!g) return drawLobby();
@@ -146,8 +164,9 @@
     const fn = VIEWS[g.id] && VIEWS[g.id][g.screen];
     const key = `${cardKey(g)}|${g.screen}`;
     if (g.screen === 'loading') render(main, `<div class="center"><div class="big-q wobble">✍️</div><p class="kicker" style="margin-top:3vh">${esc(g.loadingLabel || 'Loading…')}</p></div>`, key);
-    else if (fn) render(main, fn(g, s), key);
+    else if (fn) { stageWant = null; render(main, fn(g, s), key); }
     else render(main, `<p class="center dim">…</p>`, key);
+    mountStage();
     main.querySelectorAll('[data-toggle]').forEach((b) => b.addEventListener('click', () => action('toggle', { pid: b.dataset.toggle })));
     if (g.id === 'storytime' && g.screen === 'reveal') storyReveal.mount(g);
     else storyReveal.stop();
@@ -177,29 +196,34 @@
   // ---------- lobby ----------
   function drawLobby() {
     const s = state;
-    const players = s.players.map((p, i) => `
-      <span class="avatar-chip pop ${p.connected ? '' : 'off'}" data-a="chip-${p.id}-${p.look}-${p.colour}">
+    const three = has3d() && s.players.length;
+    const players = s.players.map((p, i) => three ? `
+      <span class="name-chip ${p.connected ? '' : 'off'}" style="--c:${p.colour}">${esc(p.name)}${p.id === s.vipId ? ' 👑' : ''}<button class="x" data-kick="${p.id}" title="Remove">×</button></span>` : `
+      <span class="avatar-chip pop ${p.connected ? '' : 'off'}" data-a="chip-${p.id}-${p.look}-${p.colour}-${p.kind}">
         <span class="pic dance" style="--d:${(i % 5) * -0.37}s">${window.CW.avatar(p, 'idle')}</span>
         <span class="nm">${esc(p.name)}${p.id === s.vipId ? ' 👑' : ''}</span>
         <button class="x" data-kick="${p.id}" title="Remove">×</button>
       </span>`).join('');
+    stageWant = three ? { mode: 'lobby', players: s.players.filter((p) => p.connected) } : null;
     render(main, `
       <div class="lobby">
         <div class="stack"><div class="join-box stack ${league.table().length ? 'compact' : ''}">
           <div class="dim">Grab your phone and go to</div>
           <div style="font-size:1.6em;font-weight:700">${esc((joinInfo.base || '').replace(/^https?:\/\//, ''))}</div>
           <div class="dim">and enter the code</div>
-          <div class="code">${s.code}</div>
+          <div class="code code3d">${[...s.code].map((c, i) => `<span style="--i:${i}">${c}</span>`).join('')}</div>
           <div><img src="${joinInfo.qr}" alt="QR code to join"></div>
         </div>${leagueCard()}</div>
         <div class="stack">
           <div class="card">
             <div class="row" style="margin-bottom:12px"><b>Players (${s.players.length}/10)</b><span class="grow"></span><span class="dim" style="font-size:.8em">👑 = VIP, can start from their phone</span></div>
-            <div class="players-grid" style="gap:14px">${players || '<span class="dim">Waiting for people to join…</span>'}</div>
+            ${three ? '<div class="stage-slot lobby-stage" data-stage="lobby"></div>' : ''}
+            <div class="players-grid ${three ? 'names' : ''}" style="gap:${three ? 8 : 14}px">${players || '<span class="dim">Waiting for people to join…</span>'}</div>
           </div>
           <div class="card" id="picker">${window.CW.lobby.html(s)}</div>
         </div>
       </div>`, 'lobby');
+    mountStage();
     const lr = $('#leagueReset');
     if (lr) lr.onclick = () => { if (confirm('Wipe the all-time league table on this device?')) { localStorage.removeItem('cwLeague'); drawLobby(); } };
     main.querySelectorAll('[data-kick]').forEach((b) => b.addEventListener('click', () => {
@@ -603,10 +627,12 @@
 
   function winner(scores) {
     const top = scores[0];
+    if (has3d() && top) stageWant = { mode: 'podium', players: scores };
     return `<div class="center winner">
       <div class="kicker">AND THE WINNER IS…</div>
+      ${stageWant && stageWant.mode === 'podium' ? '<div class="stage-slot podium-stage" data-stage="podium"></div>' : ''}
       <div class="win-hero">
-        ${top ? `<div class="win-pic">${window.CW.avatar(top, 'happy')}</div>` : ''}
+        ${top && !(stageWant && stageWant.mode === 'podium') ? `<div class="win-pic">${window.CW.avatar(top, 'happy')}</div>` : ''}
         <div class="banner win-name" style="font-size:4.5em;color:${top ? top.colour : 'var(--yellow)'}">${top ? esc(top.name) : '—'}</div>
       </div>
       ${scoreboard(scores)}${leagueLine()}</div>`;

@@ -34,6 +34,10 @@ function joinBase(req) {
 
 const PICTURES_DIR = process.env.FAMILY_PICTURES_DIR || path.join(__dirname, '..', 'public', 'pictures');
 app.use('/pictures', express.static(PICTURES_DIR));
+// Three.js for the 3D stage, served from our own install (no CDN needed on the night).
+const THREE_DIR = path.join(path.dirname(require.resolve('three')), '..');
+app.use('/vendor/three', express.static(path.join(THREE_DIR, 'build'), { maxAge: '7d' }));
+app.use('/vendor/three-addons', express.static(path.join(THREE_DIR, 'examples', 'jsm'), { maxAge: '7d' }));
 app.use(express.static(path.join(__dirname, '..', 'public'), { extensions: ['html'] }));
 
 app.get('/api/join-info', async (req, res) => {
@@ -130,6 +134,11 @@ io.on('connection', (socket) => {
     const type = String(msg.type || '');
     if (type === 'photo:add' || type === 'photo:del') {
       const res = type === 'photo:add' ? room.addPhoto(p, msg.data) : room.removePhoto(p, (msg.data || {}).id);
+      room.update();
+      return ack(cb, res);
+    }
+    if (type === 'kind') {
+      const res = room.setKind(p, (msg.data || {}).kind);
       room.update();
       return ack(cb, res);
     }

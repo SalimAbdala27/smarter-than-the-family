@@ -106,13 +106,31 @@
       return;
     }
     lastFormKey = formKey;
+    soloWant = !g && !ph.open;
     render(main, html, phase);
+    mountSolo();
     bind(g);
     runTimers(main, g && g.deadline);
   }
   let lastFormKey = '';
 
   // Right, wrong, caught, won: buzz, flash and confetti on your own phone. Returns true if it reacted.
+  // Your own 3D character in the lobby: drag to spin, tap to jump.
+  let soloWant = false;
+  const has3d = () => !!(window.CW.three && window.CW.three.enabled);
+  function mountSolo() {
+    if (!has3d()) return;
+    const st = window.CW.three.stage();
+    const slot = main.querySelector('[data-stage="solo"]');
+    if (!slot || !soloWant) { st.park(); return; }
+    st.mount(slot);
+    st.show([state.me], 'solo');
+  }
+  window.addEventListener('cw3d-ready', () => { if (state) { lastFormKey = ''; draw(); } });
+  const meSolo = (cls = '') => (has3d()
+    ? `<div class="stage-slot solo-stage ${cls}" data-stage="solo"></div><div class="dim solo-hint">Drag to spin · tap to jump</div>`
+    : `<div class="pop" data-a="me-${state.me.look}-${state.me.colour}-${state.me.kind}" style="width:150px;height:165px;margin:0 auto">${window.CW.avatar(state.me, 'happy')}</div>`);
+
   function reaction(g) {
     if (!g) return false;
     const me = state.me.id;
@@ -280,14 +298,20 @@
     if (state.me.isVIP) {
       return `<h1>You're the VIP 👑</h1><p class="dim">Pick a game and start when everyone's in.</p>
         <div class="row" style="gap:6px;margin-bottom:8px">${others}</div>
+        ${meSolo('small')}
         ${lookButtons()}
         ${photoButton()}
         <div id="picker" style="margin-top:14px">${window.CW.lobby.html(state)}</div>`;
     }
-    return `<div class="wait"><div><div class="pop" data-a="me-${state.me.look}-${state.me.colour}" style="width:150px;height:165px;margin:0 auto">${window.CW.avatar(state.me, 'happy')}</div>${lookButtons()}<h2 style="margin-top:12px">You're in!</h2><p class="dim">This is you. Tonight: are you smarter than <b style="color:var(--yellow)">${esc(state.crew.name)}</b>?</p><p class="dim">Waiting for the VIP to start the game.</p>${photoButton()}</div></div><div class="row" style="gap:6px;justify-content:center">${others}</div>`;
+    return `<div class="wait"><div>${meSolo()}${lookButtons()}<h2 style="margin-top:12px">You're in!</h2><p class="dim">This is you. Tonight: are you smarter than <b style="color:var(--yellow)">${esc(state.crew.name)}</b>?</p><p class="dim">Waiting for the VIP to start the game.</p>${photoButton()}</div></div><div class="row" style="gap:6px;justify-content:center">${others}</div>`;
   }
 
-  const lookButtons = () => '<div class="lobby-me"><button class="btn small ghost" data-me="look">🔀 New look</button><button class="btn small ghost" data-me="colour">🎨 Colour</button></div>';
+  const lookButtons = () => {
+    const mine = window.CW.traits(state.me).kind;
+    return `<div class="kind-pick">${window.CW.KINDS.map((k) => `<button class="kind ${k.id === mine ? 'on' : ''}" data-kind="${k.id}" aria-label="${k.name}">
+      <span class="pic">${window.CW.avatar({ ...state.me, kind: k.id }, k.id === mine ? 'happy' : 'idle')}</span><small>${k.name}</small></button>`).join('')}</div>
+      <div class="lobby-me"><button class="btn small ghost" data-me="look">🔀 New look</button><button class="btn small ghost" data-me="colour">🎨 Colour</button></div>`;
+  };
 
   function vipControls(g) {
     const done = g.screen === 'over' || g.screen === 'results';
@@ -572,6 +596,9 @@
   function bind(g) {
     bindPhotos();
     main.querySelectorAll('[data-me]').forEach((b) => b.addEventListener('click', () => { window.CW.buzz(15); send(b.dataset.me); }));
+    main.querySelectorAll('[data-kind]').forEach((b) => b.addEventListener('click', () => { window.CW.buzz(15); send('kind', { kind: b.dataset.kind }); }));
+    const kp = main.querySelector('.kind-pick .on');
+    if (kp) { const row = kp.parentElement; row.scrollLeft = kp.offsetLeft - row.clientWidth / 2 + kp.offsetWidth / 2; }
     if (!g) {
       const picker = $('#picker');
       if (picker) window.CW.lobby.bind(picker, async (type, data) => { const r = await send(`ctl:${type}`, data); if (r && r.error) alert(r.error); }, draw);

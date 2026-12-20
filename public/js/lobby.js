@@ -73,6 +73,17 @@
   // Wire clicks inside root. `send(type, data)` performs the room action; `rerender()` redraws.
   function bind(root, send, rerender) {
     root.querySelectorAll('[data-game]').forEach((b) => b.addEventListener('click', () => { pick.gameId = b.dataset.game; rerender(); }));
+    // Tilt each card towards the pointer (mouse on the TV/laptop; phones skip this).
+    if (window.matchMedia && matchMedia('(hover: hover)').matches) root.querySelectorAll('.game-card').forEach((c) => {
+      c.addEventListener('pointermove', (e) => {
+        const r = c.getBoundingClientRect();
+        const x = (e.clientX - r.left) / r.width - 0.5;
+        const y = (e.clientY - r.top) / r.height - 0.5;
+        c.style.setProperty('--ry', `${x * 14}deg`);
+        c.style.setProperty('--rx', `${-y * 12}deg`);
+      });
+      c.addEventListener('pointerleave', () => { c.style.removeProperty('--rx'); c.style.removeProperty('--ry'); });
+    });
     root.querySelectorAll('[data-cat]').forEach((b) => b.addEventListener('click', () => {
       const c = b.dataset.cat; const cs = pick.options.categories;
       pick.options.categories = cs.includes(c) ? cs.filter((x) => x !== c) : cs.concat(c);

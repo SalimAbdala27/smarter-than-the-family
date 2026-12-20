@@ -15,6 +15,48 @@
   const GHOST = 'M22 50 C22 28 36 20 50 20 C64 20 78 28 78 50 L78 92 L70 85 L62 92 L54 85 L46 92 L38 85 L30 92 L22 85 Z';
   const HAT_COLOURS = ['#14112b', '#fff8ec', '#ff5d73', '#4cc9f0', '#ffd23f', '#3ddc97'];
 
+  // The characters players can pick. Each adds features on top of the body.
+  const KINDS = [
+    { id: 'blob', name: 'Blob', emoji: '🫧' }, { id: 'cat', name: 'Cat', emoji: '🐱' }, { id: 'bear', name: 'Bear', emoji: '🐻' },
+    { id: 'bunny', name: 'Bunny', emoji: '🐰' }, { id: 'frog', name: 'Frog', emoji: '🐸' }, { id: 'robot', name: 'Robot', emoji: '🤖' },
+    { id: 'alien', name: 'Alien', emoji: '👽' }, { id: 'dino', name: 'Dino', emoji: '🦖' }, { id: 'monster', name: 'Monster', emoji: '👹' },
+    { id: 'penguin', name: 'Penguin', emoji: '🐧' },
+  ];
+  const KIND_IDS = KINDS.map((k) => k.id);
+  const HATS_OK = ['blob', 'dino', 'penguin']; // the rest have ears, horns or antennae up top
+  const S = `stroke="${INK}" stroke-width="3"`;
+  // behind: drawn before the body (pokes out around it). front: after the body, before the face. top: after the face.
+  function kindParts(kind, c) {
+    switch (kind) {
+      case 'cat': return { behind: `<path d="M24 40 L28 10 L48 26 Z" fill="${c}" ${S} stroke-linejoin="round"/><path d="M76 40 L72 10 L52 26 Z" fill="${c}" ${S} stroke-linejoin="round"/><path d="M30 30 L31 18 L40 26 Z M70 30 L69 18 L60 26 Z" fill="#ff8fab"/>`,
+        top: `<path d="M20 62 L6 58 M20 66 L5 68 M80 62 L94 58 M80 66 L95 68" stroke="${INK}" stroke-width="2" stroke-linecap="round"/><path d="M47 60 L53 60 L50 63 Z" fill="#ff8fab" stroke="${INK}" stroke-width="1.5"/>` };
+      case 'bear': return { behind: `<circle cx="26" cy="28" r="11" fill="${c}" ${S}/><circle cx="74" cy="28" r="11" fill="${c}" ${S}/><circle cx="26" cy="28" r="5" fill="#000" opacity=".25"/><circle cx="74" cy="28" r="5" fill="#000" opacity=".25"/>`,
+        front: '<ellipse cx="50" cy="67" rx="13" ry="10" fill="#fff8ec" opacity=".55"/>', top: `<ellipse cx="50" cy="61" rx="4" ry="3" fill="${INK}"/>` };
+      case 'bunny': return { behind: `<ellipse cx="37" cy="10" rx="8" ry="20" fill="${c}" ${S} transform="rotate(-12 37 10)"/><ellipse cx="63" cy="10" rx="8" ry="20" fill="${c}" ${S} transform="rotate(12 63 10)"/><ellipse cx="37" cy="10" rx="3.5" ry="13" fill="#ff8fab" transform="rotate(-12 37 10)"/><ellipse cx="63" cy="10" rx="3.5" ry="13" fill="#ff8fab" transform="rotate(12 63 10)"/>`,
+        top: '<rect x="46" y="70" width="8" height="7" rx="2" fill="#fff" stroke="#14112b" stroke-width="1.5"/>' };
+      case 'frog': return { behind: `<circle cx="38" cy="30" r="12" fill="${c}" ${S}/><circle cx="62" cy="30" r="12" fill="${c}" ${S}/>`,
+        front: '<ellipse cx="50" cy="80" rx="20" ry="7" fill="#fff8ec" opacity=".35"/>', eyesUp: 22 };
+      case 'robot': return { behind: `<path d="M50 26 L50 8" stroke="${INK}" stroke-width="3"/><circle cx="50" cy="7" r="5.5" fill="#ff5d73" ${S} class="blink-light"/>`,
+        top: `<circle cx="17" cy="60" r="4" fill="#c8c3d8" ${S}/><circle cx="83" cy="60" r="4" fill="#c8c3d8" ${S}/><path d="M40 82 L60 82" stroke="${INK}" stroke-width="2" stroke-dasharray="3 2"/>`, body: 2 };
+      case 'alien': return { behind: `<path d="M40 26 L30 4 M60 26 L70 4" stroke="${INK}" stroke-width="3" stroke-linecap="round"/><circle cx="30" cy="4" r="5" fill="#3ddc97" ${S}/><circle cx="70" cy="4" r="5" fill="#3ddc97" ${S}/>`,
+        top: `<circle cx="50" cy="38" r="5.5" fill="#fff" ${S}/><circle cx="50" cy="38.5" r="2.4" fill="${INK}"/>` };
+      case 'dino': return { behind: `<path d="M34 28 L40 10 L48 24 Z M48 23 L56 6 L62 24 Z M62 27 L72 12 L76 33 Z" fill="#3ddc97" ${S} stroke-linejoin="round"/><path d="M80 78 Q100 82 97 62 Q92 76 78 70 Z" fill="${c}" ${S} stroke-linejoin="round"/>` };
+      case 'monster': return { behind: `<path d="M30 32 Q18 14 26 2 Q34 18 42 26 Z M70 32 Q82 14 74 2 Q66 18 58 26 Z" fill="#fff8ec" ${S} stroke-linejoin="round"/>`,
+        top: '<path d="M44 66 L47 73 L50 66 Z M53 66 L56 73 L59 66 Z" fill="#fff" stroke="#14112b" stroke-width="1.5"/>' };
+      case 'penguin': return { front: '<ellipse cx="50" cy="70" rx="23" ry="19" fill="#fff8ec"/>', top: `<path d="M44 59 L56 59 L50 66 Z" fill="#ffb347" ${S} stroke-linejoin="round"/>`, feet: '#ffb347' };
+      default: return {};
+    }
+  }
+
+  // What the 3D characters need to match the 2D one.
+  function traits(p) {
+    const h = Number.isInteger(p.look) ? (p.look * 2654435761) >>> 0 : hash(p.id || p.name);
+    const kind = KIND_IDS.includes(p.kind) ? p.kind : KIND_IDS[(h >>> 9) % KIND_IDS.length];
+    const parts = kindParts(kind, p.colour);
+    const accIndex = HATS_OK.includes(kind) ? (h >>> 3) % ACCESSORIES.length : (((h >>> 3) % 3) === 0 ? ACCESSORIES.length - 1 : 0);
+    return { kind, body: parts.body != null ? parts.body : h % BODIES.length, acc: accIndex, hat: HAT_COLOURS[(h >>> 6) % HAT_COLOURS.length], glasses: accIndex === ACCESSORIES.length - 1, colour: p.colour };
+  }
+
   const ACCESSORIES = [
     () => '',
     (c) => `<path d="M28 30 Q50 4 72 30 Z" fill="${c}" stroke="${INK}" stroke-width="3"/><rect x="26" y="27" width="48" height="8" rx="4" fill="#fff8ec" stroke="${INK}" stroke-width="3"/><circle cx="50" cy="9" r="6" fill="#fff8ec" stroke="${INK}" stroke-width="3"/>`, // bobble hat
@@ -49,30 +91,36 @@
     }
     const cheeks = mood === 'ghost' ? '' : '<circle cx="30" cy="63" r="4.5" fill="#ff8fab" opacity=".55"/><circle cx="70" cy="63" r="4.5" fill="#ff8fab" opacity=".55"/>';
     const specs = glasses && mood !== 'ghost' ? `<g fill="none" stroke="${INK}" stroke-width="3"><circle cx="40" cy="52" r="10"/><circle cx="60" cy="52" r="10"/><path d="M50 52 L50 52"/></g>` : '';
-    return cheeks + eyes + specs + mouth;
+    return { cheeks, eyes, specs, mouth };
   }
+  const faceSvg = (mood, glasses, up = 0) => { const f = face(mood, glasses); return f.cheeks + (up ? `<g transform="translate(0 -${up})">${f.eyes}${f.specs}</g>` : f.eyes + f.specs) + f.mouth; };
 
   function avatar(p, mood = 'idle', cls = '') {
-    const h = Number.isInteger(p.look) ? (p.look * 2654435761) >>> 0 : hash(p.id || p.name);
-    const body = BODIES[h % BODIES.length];
-    const accIndex = (h >>> 3) % ACCESSORIES.length;
-    const hat = HAT_COLOURS[(h >>> 6) % HAT_COLOURS.length];
+    const t = traits(p);
+    const body = BODIES[t.body];
+    const accIndex = t.acc;
+    const hat = t.hat;
     const ghost = mood === 'ghost';
+    const kp = ghost ? {} : kindParts(t.kind, p.colour);
+    const footInk = kp.feet || INK;
     const shift = `translate(0 ${body.top - 22})`;
     const legs = ghost ? '' : `
-      <g class="leg l"><rect x="35" y="84" width="9" height="18" rx="4.5" fill="${p.colour}" stroke="${INK}" stroke-width="3"/><ellipse cx="38" cy="104" rx="8" ry="4.5" fill="${INK}"/></g>
-      <g class="leg r"><rect x="56" y="84" width="9" height="18" rx="4.5" fill="${p.colour}" stroke="${INK}" stroke-width="3"/><ellipse cx="62" cy="104" rx="8" ry="4.5" fill="${INK}"/></g>`;
+      <g class="leg l"><rect x="35" y="84" width="9" height="18" rx="4.5" fill="${p.colour}" stroke="${INK}" stroke-width="3"/><ellipse cx="38" cy="104" rx="8" ry="4.5" fill="${footInk}" stroke="${INK}" stroke-width="${kp.feet ? 2 : 0}"/></g>
+      <g class="leg r"><rect x="56" y="84" width="9" height="18" rx="4.5" fill="${p.colour}" stroke="${INK}" stroke-width="3"/><ellipse cx="62" cy="104" rx="8" ry="4.5" fill="${footInk}" stroke="${INK}" stroke-width="${kp.feet ? 2 : 0}"/></g>`;
     const arms = ghost ? '' : mood === 'sad'
       ? `<path d="M18 66 L14 84" stroke="${INK}" stroke-width="5" stroke-linecap="round"/><path d="M82 66 L86 84" stroke="${INK}" stroke-width="5" stroke-linecap="round"/>`
       : mood === 'happy' || mood === 'scared'
       ? `<path d="M18 60 L6 40" stroke="${INK}" stroke-width="5" stroke-linecap="round"/><path d="M82 60 L94 40" stroke="${INK}" stroke-width="5" stroke-linecap="round"/>`
       : `<path class="arm l" d="M18 64 L8 74" stroke="${INK}" stroke-width="5" stroke-linecap="round"/><path class="arm r" d="M82 64 L92 72" stroke="${INK}" stroke-width="5" stroke-linecap="round"/>`;
-    return `<svg class="av ${mood} ${cls}" viewBox="0 -4 100 114" aria-label="${(p.name || '').replace(/"/g, '')}">
+    return `<svg class="av ${mood} k-${t.kind} ${cls}" viewBox="0 -12 100 122" aria-label="${(p.name || '').replace(/"/g, '')}">
       ${legs}${arms}
       <g class="bod">
+        ${kp.behind ? `<g transform="${shift}">${kp.behind}</g>` : ''}
         <path d="${ghost ? GHOST : body.d}" fill="${ghost ? '#e9e4ff' : p.colour}" stroke="${INK}" stroke-width="3.5" ${ghost ? 'opacity=".75"' : ''}/>
         ${ghost ? '' : '<ellipse cx="36" cy="38" rx="7" ry="4" fill="#fff" opacity=".35" transform="rotate(-30 36 38)"/>'}
-        ${face(mood, accIndex === ACCESSORIES.length - 1)}
+        ${kp.front || ''}
+        ${faceSvg(mood, accIndex === ACCESSORIES.length - 1, kp.eyesUp ? kp.eyesUp - (body.top - 22) * 0 : 0)}
+        ${kp.top || ''}
         ${ghost ? '' : `<g transform="${shift}">${ACCESSORIES[accIndex](hat)}</g>`}
       </g>
     </svg>`;
@@ -151,6 +199,8 @@
   }
 
   window.CW.avatar = avatar;
+  window.CW.KINDS = KINDS;
+  window.CW.traits = traits;
   window.CW.crew = crew;
   window.CW.family = (mood) => crew('family', mood);
 }());
