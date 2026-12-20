@@ -104,11 +104,17 @@
 
   // Sounds on phase change.
   let lastCard = '';
+  const FOCUS = ['question', 'chaseQ', 'picture', 'shot', 'write', 'clue', 'guess', 'vote', 'fill'];
+  let lastHint = '';
   function cue(g) {
     const key = g ? `${cardKey(g)}|${g.screen}` : 'lobby';
     const card = cardKey(g);
     const newCard = card !== lastCard;
     lastCard = card;
+    if (g && g.id === 'saywhat' && g.hints) {
+      const hk = `${card}#${g.hints}`;
+      if (hk !== lastHint) { lastHint = hk; sfx.ding(); }
+    }
     if (key === lastKey) return;
     lastKey = key;
     const [bg, tune] = g ? (g.id === 'pubquiz' && g.screen.startsWith('chase') ? ['night', 'chase'] : THEME[g.id] || ['party', 'lobby']) : ['party', 'lobby'];
@@ -150,6 +156,8 @@
     const s = state;
     const g = s.game;
     cue(g);
+    // While people are reading and answering, the background steps back so the question is the star.
+    document.body.classList.toggle('focus', !!g && FOCUS.includes(g.screen));
     $('.host-top .logo').innerHTML = `ARE YOU <b>SMARTER</b> THAN <b>${esc(s.crew.name.toUpperCase())}?</b>`;
     document.title = `Are You Smarter Than ${s.crew.name}?`;
     window.CW.gid = g ? g.gid : '';
@@ -423,6 +431,8 @@
       picture: (g) => `${timerBar()}
         <div class="kicker">SAY WHAT YOU SEE · ${g.n} OF ${g.total}</div>
         ${swStage(g, false)}
+        ${g.hint ? `<div class="sw-hint" data-a="hint-${g.gid}-${g.n}-${g.hints}">💡 ${esc(g.hint)}</div>` : ''}
+        ${g.hintVotes && g.hints < g.maxHints ? `<div class="sw-hintvote">💡 ${g.hintVotes} of ${g.hintNeed} want a hint…</div>` : ''}
         ${crowd(state.players.filter((p) => p.connected).map((p) => ({ ...p, state: g.solved.includes(p.id) ? 'done' : 'typing' })))}`,
       answer: (g) => `
         <div class="kicker">SAY WHAT YOU SEE · ${g.n} OF ${g.total}</div>
@@ -471,9 +481,9 @@
     if (swGone.key !== key) { swGone.key = key; swGone.set = new Set(); }
     return `<div class="sw-wrap"><div class="sw-stage">
       ${g.scene.map(swItem).join('')}
-      <div class="sw-tiles ${open ? 'open' : ''}" data-started="${g.started}" data-ms="${g.tileMs}" data-order="${g.order.join(',')}">
+      ${g.order.length ? `<div class="sw-tiles ${open ? 'open' : ''}" data-started="${g.started}" data-ms="${g.tileMs}" data-order="${g.order.join(',')}">
         ${g.order.map((_, t) => `<i class="${swGone.set.has(t) || open ? 'gone' : ''}" data-t="${t}"><b>${t + 1}</b></i>`).join('')}
-      </div></div></div>`;
+      </div>` : ''}</div></div>`;
   }
   let swTimer = null;
   function swTick() {

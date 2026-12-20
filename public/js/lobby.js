@@ -35,7 +35,8 @@
         <div class="opts">${[7, 10].map((n) => `<button class="toggle ${(o.shots || 7) === n ? 'on' : ''}" data-shots="${n}">${n} shots</button>`).join('')}</div>`;
     }
     if (g.id === 'saywhat') {
-      opts += `<div class="opts">${[8, 10, 12].map((n) => `<button class="toggle ${(o.pictures || 10) === n ? 'on' : ''}" data-pictures="${n}">${n} pictures</button>`).join('')}</div>`;
+      opts += `<div class="opts">${[8, 10, 12].map((n) => `<button class="toggle ${(o.pictures || 10) === n ? 'on' : ''}" data-pictures="${n}">${n} pictures</button>`).join('')}</div>
+        <div class="opts"><button class="toggle ${!o.tiles ? 'on' : ''}" data-swtiles="0">🖼️ Whole picture</button><button class="toggle ${o.tiles ? 'on' : ''}" data-swtiles="1">🔲 Hidden under tiles</button></div>`;
     }
     if (g.id === 'doodle') {
       opts += `<div class="opts">${[1, 2].map((r) => `<button class="toggle ${o.drawRounds === r ? 'on' : ''}" data-drounds="${r}">${r === 1 ? 'One drawing each' : 'Two drawings each'}</button>`).join('')}</div>`;
@@ -105,6 +106,7 @@
       pick.options.packs = next.length ? next : cur; // always keep at least one
       rerender();
     }));
+    root.querySelectorAll('[data-swtiles]').forEach((b) => b.addEventListener('click', () => { pick.options.tiles = b.dataset.swtiles === '1'; rerender(); }));
     root.querySelectorAll('[data-pictures]').forEach((b) => b.addEventListener('click', () => { pick.options.pictures = Number(b.dataset.pictures); rerender(); }));
     root.querySelectorAll('[data-shots]').forEach((b) => b.addEventListener('click', () => { pick.options.shots = Number(b.dataset.shots); rerender(); }));
     root.querySelectorAll('[data-drounds]').forEach((b) => b.addEventListener('click', () => { pick.options.drawRounds = Number(b.dataset.drounds); rerender(); }));

@@ -102,6 +102,7 @@
     const formKey = `${phase}#${inputKeys}`;
     const typing = document.activeElement && main.contains(document.activeElement) && document.activeElement.tagName === 'INPUT';
     if (typing && inputKeys && formKey === lastFormKey) {
+      refreshLive(html);
       runTimers(main, g && g.deadline);
       return;
     }
@@ -113,6 +114,27 @@
     runTimers(main, g && g.deadline);
   }
   let lastFormKey = '';
+  // Say What You See hint box + vote button (refreshed live, even while typing).
+  function swHintBlock(g) {
+    const hint = g.hint ? `<div class="sw-hint">💡 ${esc(g.hint)}</div>` : '';
+    if (g.hints >= g.maxHints) return `${hint}<p class="dim center" style="margin:6px 0 0">That's all the hints!</p>`;
+    const label = g.myHintVote ? `💡 You want a hint · ${g.hintVotes}/${g.hintNeed}` : `💡 Ask for a${g.hints ? 'nother' : ''} hint${g.hintVotes ? ` · ${g.hintVotes}/${g.hintNeed}` : ''}`;
+    return `${hint}<button class="btn block ghost ${g.myHintVote ? 'on' : ''}" id="swHintBtn" style="margin-top:12px">${label}</button>
+      <p class="dim center" style="margin:6px 0 0;font-size:.85em">More than half of you vote and everyone gets one. Each hint costs ${g.hintCost} points.</p>`;
+  }
+  function bindLive() {
+    const hb = $('#swHintBtn');
+    if (hb) hb.onclick = () => { window.CW.buzz(20); send('hint'); };
+  }
+  function refreshLive(html) {
+    if (!/data-live=/.test(html)) return;
+    const t = document.createElement('template');
+    t.innerHTML = html;
+    t.content.querySelectorAll('[data-live]').forEach((n) => {
+      const cur = main.querySelector(`[data-live="${n.dataset.live}"]`);
+      if (cur && cur.innerHTML !== n.innerHTML) { cur.innerHTML = n.innerHTML; bindLive(); }
+    });
+  }
 
   // Right, wrong, caught, won: buzz, flash and confetti on your own phone. Returns true if it reacted.
   // Your own 3D character in the lobby: drag to spin, tap to jump.
@@ -478,10 +500,11 @@
         if (g.mine) return meBig('happy', `Got it! +${g.mine.pts}`, g.mine.first ? '⚡ First to get it!' : 'Watch the others squirm…');
         return `${timer()}<div class="kicker" style="text-align:left">PICTURE ${g.n} OF ${g.total}</div>
           <h2 style="margin:4px 0 6px">What's the saying? 🖼️</h2>
-          <p class="dim" style="margin-top:0">Look at the TV. Tiles come off one by one: the sooner you get it, the more points. Guess as often as you like.</p>
+          <p class="dim" style="margin-top:0">Look at the TV and type the saying. The faster you get it, the more points. Guess as often as you like.</p>
           <div class="stack"><input class="field" data-key="sw${g.gid}-${g.n}" id="swGuess" maxlength="60" placeholder="e.g. Two peas in a pod" autocomplete="off" autocapitalize="sentences" enterkeyhint="send">
           <div class="err ${swMsg ? '' : 'hidden'}" id="swMsg">${esc(swMsg)}</div>
-          <button class="btn block" id="swBtn">Guess</button></div>`;
+          <button class="btn block" id="swBtn">Guess</button></div>
+          <div data-live="swHint">${swHintBlock(g)}</div>`;
       },
       answer: (g) => (g.mine ? meBig('happy', `You got it! +${g.mine.pts}`, `“${esc(g.answer)}”`) : meBig('sad', 'Not this time', `It was: “${esc(g.answer)}”`)),
       board: (g) => `<h1>Scores</h1>${scoreboard(g.scores)}`,
@@ -660,6 +683,7 @@
       if (stopBtn) stopBtn.onclick = () => { stbInputs.forEach(sendFill); send('stop'); };
     }
     // Say What You See
+    bindLive();
     const swIn = $('#swGuess');
     if (swIn) {
       const go = async () => {

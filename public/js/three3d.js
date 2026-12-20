@@ -545,23 +545,23 @@ class Bg3D {
       this.stars = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xffffff, size: 0.12, transparent: true, opacity: 0.8 }));
       this.scene.add(this.stars);
     }
-    const n = cfg.dim ? 10 : 18;
+    const n = cfg.dim ? 6 : 10; // kept sparse so the TV stays easy to read
     for (let i = 0; i < n; i++) {
       const shape = cfg.shapes[i % cfg.shapes.length];
-      const mat = shape === 'ball' ? footballMat() : toon(cfg.cols[i % cfg.cols.length], { transparent: true, opacity: cfg.dim ? 0.55 : 0.85 });
+      const mat = shape === 'ball' ? footballMat() : toon(cfg.cols[i % cfg.cols.length], { transparent: true, opacity: cfg.dim ? 0.45 : 0.7 });
       const m = new THREE.Mesh(bgGeo(shape), mat);
       // keep the middle clear for the screen's content: shapes live round the edges
       const side = i % 2 ? 1 : -1;
       const z = -2 - Math.random() * 10;
       // how wide the view is at that depth, so shapes stay in the outer fifth of the screen
       const halfW = Math.tan((this.camera.fov * Math.PI) / 360) * (this.camera.position.z - z) * this.camera.aspect;
-      const x = side * halfW * (0.74 + Math.random() * 0.3);
+      const x = side * halfW * (0.84 + Math.random() * 0.22);
       const y = (Math.random() - 0.5) * halfW / this.camera.aspect * 1.7;
-      const s = 0.6 + Math.random() * 1.1;
+      const s = 0.5 + Math.random() * 0.8;
       m.position.set(x, y, z);
       m.rotation.set(Math.random() * 6, Math.random() * 6, 0);
       this.scene.add(m);
-      this.items.push({ m, base: new THREE.Vector3(x, y, z), s, spin: new THREE.Vector3((Math.random() - 0.5) * 0.6, (Math.random() - 0.5) * 0.8, 0), ph: Math.random() * 10, born: performance.now() });
+      this.items.push({ m, base: new THREE.Vector3(x, y, z), s, spin: new THREE.Vector3((Math.random() - 0.5) * 0.25, (Math.random() - 0.5) * 0.35, 0), ph: Math.random() * 10, born: performance.now() });
     }
   }
 
@@ -578,13 +578,13 @@ class Bg3D {
       let k = Math.min(1, (now - it.born) / 1200);
       if (it.leaving) { k = Math.max(0, 1 - (now - it.leaving) / 800); if (k === 0) { this.scene.remove(it.m); return false; } }
       const ease = k * k * (3 - 2 * k);
-      it.m.scale.setScalar(it.s * ease * (1 + pulse * 0.35 * Math.sin(pulse * Math.PI)));
-      it.m.position.set(it.base.x + Math.sin(t * 0.3) * 0.6, it.base.y + Math.sin(t * 0.45) * 0.8 + pulse * 0.6, it.base.z);
-      if (!reduced) { it.m.rotation.x += it.spin.x * dt * (1 + pulse * 6); it.m.rotation.y += it.spin.y * dt * (1 + pulse * 6); }
+      it.m.scale.setScalar(it.s * ease * (1 + pulse * 0.15 * Math.sin(pulse * Math.PI)));
+      it.m.position.set(it.base.x + Math.sin(t * 0.18) * 0.35, it.base.y + Math.sin(t * 0.25) * 0.45 + pulse * 0.25, it.base.z);
+      if (!reduced) { it.m.rotation.x += it.spin.x * dt * (1 + pulse * 2); it.m.rotation.y += it.spin.y * dt * (1 + pulse * 2); }
       return true;
     });
     if (this.stars) this.stars.rotation.z += dt * 0.004;
-    this.camera.position.x = Math.sin(now / 9000) * 0.8;
+    this.camera.position.x = Math.sin(now / 14000) * 0.4;
     this.camera.lookAt(0, 0, 0);
     this.renderer.render(this.scene, this.camera);
   }

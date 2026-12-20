@@ -9,6 +9,13 @@ const { norm } = require('../answers');
 const TILES = 9;
 const TILE_MS = 2500;
 const EXTRA_MS = 6500; // once the picture is fully showing
+const FULL_MS = 30000; // whole-picture mode: time to guess
+const MAX_HINTS = 2;
+const HINT_COST = 200; // points knocked off for each hint taken
+// Hint 1: first letter of each word. Hint 2: every other letter too.
+function hintText(answer, level) {
+  return answer.split(' ').map((w) => [...w].map((ch, i) => (!/[a-z0-9]/i.test(ch) || i === 0 || (level >= 2 && i % 2 === 0) ? ch.toUpperCase() : '_')).join(' ')).join('   ');
+}
 const ANSWER_MS = 6500;
 const BOARD_MS = 6500;
 const MAX_GUESSES = 15;
@@ -37,10 +44,11 @@ function phraseMatch(guess, answers) {
 
 class SayWhat extends BaseGame {
   static get meta() {
-    return { id: 'saywhat', name: 'Say What You See', tagline: 'A picture of a saying hides under tiles that come off one by one. Guess it early for big points.', minPlayers: 1, maxPlayers: 10 };
+    return { id: 'saywhat', name: 'Say What You See', tagline: 'A picture of a saying. Say what you see: the faster you get it, the more points.', minPlayers: 1, maxPlayers: 10 };
   }
 
   start() {
+    this.tiles = !!this.options.tiles;
     this.total = [8, 12].includes(Number(this.options.pictures)) ? Number(this.options.pictures) : 10;
     this.puzzles = pickFresh(PUZZLES.map((p, i) => ({ ...p, id: `sw${i}` })), this.total, this.seen);
     this.total = this.puzzles.length;
@@ -59,8 +67,10 @@ class SayWhat extends BaseGame {
     this.started = Date.now();
     this.solved = {}; // pid → { pts, first, tiles }
     this.tries = {};
+    this.hints = 0;
+    this.hintVotes = new Set();
     this.screen = 'picture';
-    this.timer(TILES * TILE_MS + EXTRA_MS, () => this.reveal());
+    this.timer(this.tiles ? TILES * TILE_MS + EXTRA_MS : FULL_MS, () => this.reveal());
   }
 
   covered(now = Date.now()) { return Math.max(0, TILES - Math.floor((now - this.started) / TILE_MS)); }
@@ -77,7 +87,27 @@ class SayWhat extends BaseGame {
     if (this.qi + 1 < this.total && (this.qi + 1) % 4 === 0) { this.screen = 'board'; this.timer(BOARD_MS, () => this.next()); } else this.next();
   }
 
+  // Players still guessing who'd like a hint. More than half of them → everyone gets one.
+  get guessing() { return this.active.filter((x) => !this.solved[x.id]); }
+  hintNeed() { return Math.floor(this.guessing.length / 2) + 1; }
+  checkHint() {
+    if (this.screen !== 'picture' || this.hints >= MAX_HINTS) return;
+    const ids = new Set(this.guessing.map((x) => x.id));
+    this.hintVotes = new Set([...this.hintVotes].filter((id) => ids.has(id)));
+    if (this.hintVotes.size && this.hintVotes.size >= this.hintNeed()) {
+      this.hints += 1;
+      this.hintVotes = new Set();
+      this.hintAt = Date.now();
+    }
+  }
+
   onPlayerAction(p, type, d) {
+    if (type === 'hint') {
+      if (this.screen !== 'picture' || this.solved[p.id] || this.hints >= MAX_HINTS) return undefined;
+      if (this.hintVotes.has(p.id)) this.hintVotes.delete(p.id); else this.hintVotes.add(p.id);
+      this.checkHint();
+      return undefined;
+    }
     if (type !== 'guess' || this.screen !== 'picture' || this.solved[p.id]) return undefined;
     const text = clean(d.text, 60);
     if (!text) return undefined;
@@ -85,17 +115,21 @@ class SayWhat extends BaseGame {
     if (this.tries[p.id] > MAX_GUESSES) return { error: 'Out of guesses for this one!' };
     if (!phraseMatch(text, this.current.a)) return { wrong: true };
     const first = !Object.keys(this.solved).length;
-    const tiles = this.covered();
-    const pts = 100 + tiles * 100 + (first ? 200 : 0);
+    const tiles = this.tiles ? this.covered() : 0;
+    const left = Math.max(0, 1 - (Date.now() - this.started) / FULL_MS);
+    const base = this.tiles ? 100 + tiles * 100 : 100 + Math.round(left * 80) * 10;
+    const pts = Math.max(100, base - this.hints * HINT_COST) + (first ? 200 : 0);
     this.solved[p.id] = { pts, first, tiles, at: Date.now() };
     p.score += pts;
     this.stat(p.id, 'quizRight');
     if (first) this.stat(p.id, 'fastest');
+    this.checkHint();
     if (this.active.every((x) => this.solved[x.id])) { this.clearTimer(); this.timer(1400, () => this.reveal()); }
     return { right: true, pts };
   }
 
   onPlayerDisconnect() {
+    this.checkHint();
     if (this.screen === 'picture' && this.active.length && this.active.every((x) => this.solved[x.id])) { this.clearTimer(); this.timer(1400, () => this.reveal()); }
   }
 
@@ -111,17 +145,24 @@ class SayWhat extends BaseGame {
     const v = { ...this.common(), n: this.qi + 1, total: this.total };
     if (q && (this.screen === 'picture' || this.screen === 'answer')) {
       v.scene = q.s;
-      v.order = this.order;
+      v.order = this.tiles ? this.order : [];
       v.started = this.started;
       v.tileMs = TILE_MS;
       v.solved = Object.keys(this.solved);
+      v.hints = this.hints;
+      v.maxHints = MAX_HINTS;
+      v.hint = this.hints ? hintText(q.a[0], this.hints) : null;
+      v.hintAt = this.hintAt || 0;
+      v.hintVotes = this.hintVotes.size;
+      v.hintNeed = this.hintNeed();
+      v.hintCost = HINT_COST;
     }
     if (this.screen === 'answer') {
       v.answer = q.a[0];
       v.results = Object.entries(this.solved).map(([pid, s]) => ({ ...this.pub(this.player(pid)), ...s })).filter((x) => x.id).sort((a, b) => b.pts - a.pts);
     }
     if (['board', 'over'].includes(this.screen)) v.scores = this.scoreboard();
-    if (p && q) { v.mine = this.solved[p.id] || null; v.tries = this.tries[p.id] || 0; }
+    if (p && q) { v.mine = this.solved[p.id] || null; v.tries = this.tries[p.id] || 0; v.myHintVote = !!(this.hintVotes && this.hintVotes.has(p.id)); }
     return v;
   }
 
@@ -131,4 +172,5 @@ class SayWhat extends BaseGame {
 
 SayWhat._match = phraseMatch;
 SayWhat._puzzles = PUZZLES;
+SayWhat._hint = hintText;
 module.exports = SayWhat;

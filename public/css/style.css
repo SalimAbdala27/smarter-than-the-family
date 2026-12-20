@@ -956,3 +956,21 @@ img.family3d.sulk { animation: av3Sad 3s ease-in-out infinite; filter: saturate(
 .sw-r .mini { display: inline-block; width: 1.7em; height: 1.9em; }
 .sw-r b { color: var(--teal); font-family: var(--display); font-weight: 400; }
 .stb-letter.roll .reel { position: absolute; left: 0; right: 0; top: 50%; margin-top: -.5em; text-align: center; }
+/* Say What You See hints */
+.sw-hint { text-align: center; font-family: var(--display); font-size: 1.7em; line-height: 1.1; letter-spacing: .08em; color: var(--yellow); margin: .6vh auto -1vh; animation: hintIn .7s cubic-bezier(.2,1.6,.4,1) both; white-space: pre-wrap; }
+.sw-hintvote { text-align: center; color: var(--dim, #b9b3e6); margin-top: .8vh; font-size: 1.1em; animation: swPulse 1.6s ease-in-out infinite; }
+@keyframes swPulse { 50% { opacity: .55; } }
+body.player .sw-hint { font-size: 1.25em; margin-top: 14px; padding: 10px; border-radius: 14px; background: #ffffff10; letter-spacing: .05em; }
+#swHintBtn.on { border-color: var(--yellow); color: var(--yellow); }
+@keyframes hintIn { from { opacity: 0; transform: scale(.6) translateY(1vh); } }
+/* Calmer TV: the 3D background fades back while a question is up, and everything respects reduced motion. */
+#fx-3d { transition: opacity .8s ease, filter .8s ease; }
+body.host.focus #fx-3d { opacity: .3; filter: blur(2px) saturate(.7); }
+@media (prefers-reduced-motion: reduce) {
+  body.host *, body.host *::before, body.host *::after { animation-iteration-count: 1 !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
+body.host .scene { transition: opacity .8s ease; }
+body.host.focus .scene { opacity: .45; }
+body.host.focus .scene * { animation-play-state: paused !important; }
+/* Crowd under a question: gentle, not bouncy */
+body.host.focus .crowd img.av3d.idle, body.host.focus .crowd .av.idle .bod { animation-duration: 4.5s; }

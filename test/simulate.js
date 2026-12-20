@@ -48,12 +48,14 @@ function act(b) {
     }
     if (g.screen === 'guess' && g.isImposter) once(`ig${g.round}`, () => send('guess', { text: 'pizza' }));
   }
+  if (g.id === 'saywhat' && g.hint) global.__swHint = g.hint;
   if (g.id === 'saywhat' && g.screen === 'picture' && !g.mine) {
-    once(`sw${g.n}`, async () => {
+    once(`sw${g.gid}-${g.n}`, async () => {
       const pz = SW.find((x) => JSON.stringify(x.s) === JSON.stringify(g.scene));
       if (b.name === 'ALI') { setTimeout(() => global.__host.emit('host:action', { type: 'next' }), 3300); return send('guess', { text: pz.a[0].toUpperCase() }); }
       if (b.name === 'BEX') { const r = await emit(b.s, 'player:action', { type: 'guess', data: { text: 'banana split' } }); b.lastWrong = r && r.wrong; setTimeout(() => send('guess', { text: `like ${pz.a[0]}` }), 2700); return undefined; }
-      if (b.name === 'CHAZ') return send('guess', { text: 'no idea' });
+      if (b.name === 'CHAZ') { send('hint'); return send('guess', { text: 'no idea' }); }
+      if (b.name === 'DEV') return send('hint');
       return undefined;
     });
   }
@@ -184,9 +186,15 @@ async function playGame(host, bots, gameId, options) {
   r = await playGame(host, bots, 'saywhat', { pictures: 8 });
   const sw = Object.fromEntries(r.st.game.scores.map((x) => [x.name, x.score]));
   console.log('Say What You See ✓ screens:', [...r.seen].join(' → '), '·', Object.entries(sw).map(([n, s]) => `${n} ${s}`).join(', '));
-  if (sw.ALI !== 8 * 1200) throw new Error(`ALI should have 9600, got ${sw.ALI}`);
+  if (!(sw.ALI >= 8 * 1000 && sw.ALI <= 8 * 1100)) throw new Error(`whole picture: ALI should have 8000-8800, got ${sw.ALI}`);
   if (!(sw.BEX > 0 && sw.BEX < sw.ALI)) throw new Error('BEX scoring wrong');
   if (sw.CHAZ !== 0 || !bots[1].lastWrong) throw new Error('wrong guesses should score nothing');
+  if (!global.__swHint || !/_/.test(global.__swHint)) throw new Error('hint vote should give everyone a hint');
+  console.log('Say What You See hints ✓', global.__swHint);
+  r = await playGame(host, bots, 'saywhat', { pictures: 8, tiles: true });
+  const swt = Object.fromEntries(r.st.game.scores.map((x) => [x.name, x.score]));
+  console.log('Say What You See (tiles) ✓', Object.entries(swt).map(([n, s]) => `${n} ${s}`).join(', '));
+  if (swt.ALI !== 8 * 1200) throw new Error(`tiles: ALI should have 9600, got ${swt.ALI}`);
 
   // Doodle Bluff is locked: it must refuse to start and stay off the lobby's pickable list.
   const locked = await emit(host, 'host:action', { type: 'start', data: { gameId: 'doodle', options: {} } });
