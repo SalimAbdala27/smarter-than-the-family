@@ -8,6 +8,7 @@ const CODE_CHARS = 'BCDFGHJKLMNPQRSTVWXZ';
 const COLOURS = ['#ff5d73', '#ffb627', '#3ddc97', '#4cc9f0', '#b388ff', '#ff8fab', '#f9f871', '#00f5d4', '#ff9e00', '#9bf6ff'];
 const MAX_PLAYERS = 10;
 const MAX_NAME = 14;
+const STYLE = require('../public/js/style-options.js');
 const KINDS = ['blob', 'cat', 'bear', 'bunny', 'frog', 'robot', 'alien', 'dino', 'monster', 'penguin'];
 const IDLE_ROOM_MS = 45 * 60 * 1000;
 const MAX_PHOTOS = 40;
@@ -88,6 +89,7 @@ class Room {
       score: 0,
       look: null, // null = drawn from their id; a number once they press Shuffle
       kind: null, // which character (cat, robot…); null = picked from their id
+      style: null, // their customised outfit (see public/js/style-options.js); null = default look
     };
     this.players.push(player);
     return { player };
@@ -114,6 +116,14 @@ class Room {
     if (this.game) return { error: 'Wait for the lobby' };
     if (!KINDS.includes(kind)) return { error: 'Unknown character' };
     p.kind = kind;
+    return { ok: true };
+  }
+
+  setStyle(p, d = {}) {
+    if (this.game) return { error: 'Wait for the lobby' };
+    const next = d.replace ? STYLE.clean(d.style) : { ...(p.style || {}), ...STYLE.clean(d.style) };
+    p.style = Object.keys(next).length ? next : null;
+    if (p.style && p.style.colour) p.colour = p.style.colour;
     return { ok: true };
   }
 
@@ -205,7 +215,7 @@ class Room {
     return {
       code: this.code,
       vipId: vip ? vip.id : null,
-      players: this.players.map((p) => ({ id: p.id, name: p.name, colour: p.colour, look: p.look, kind: p.kind, score: p.score, connected: p.connected })),
+      players: this.players.map((p) => ({ id: p.id, name: p.name, colour: p.colour, look: p.look, kind: p.kind, style: p.style, score: p.score, connected: p.connected })),
       games: Object.values(GAMES).map((G) => G.meta).filter((m) => !m.hidden),
       gamesPlayed: this.gamesPlayed,
       photoCount: this.photos.length,
@@ -226,7 +236,7 @@ class Room {
     return {
       ...this.baseView(),
       role: 'player',
-      me: { id: p.id, name: p.name, colour: p.colour, look: p.look, kind: p.kind, score: p.score, isVIP: this.vip && this.vip.id === p.id, photos: this.photoView(p) },
+      me: { id: p.id, name: p.name, colour: p.colour, look: p.look, kind: p.kind, style: p.style, score: p.score, isVIP: this.vip && this.vip.id === p.id, photos: this.photoView(p) },
       game: this.game ? this.game.playerView(p) : null,
     };
   }

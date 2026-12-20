@@ -107,6 +107,7 @@
       return;
     }
     lastFormKey = formKey;
+    if (g) cz.open = false;
     soloWant = !g && !ph.open;
     render(main, html, phase);
     mountSolo();
@@ -315,8 +316,52 @@
     if (g.deadline) dd.auto = setTimeout(() => { if (dd.strokes.length && $('#ddCanvas')) sendIt(); }, Math.max(0, g.deadline - window.CW.now() - 1500));
   }
 
+  // ---------- character customiser ----------
+  const cz = { open: false };
+  // What they're wearing now (their saved style, or the look they were given).
+  function currentStyle() {
+    if (state.me.style) return { ...state.me.style };
+    const t = window.CW.traits(state.me);
+    return { colour: state.me.colour, top: 'none', hat: t.hatName || 'none', eyes: t.eyes || 'none', extra: 'none', accCol: window.CW.STYLE.palette.includes(t.hat) ? t.hat : '#e63946', topCol: '#4cc9f0', shoes: '#2b2b3a' };
+  }
+  function customPanel() {
+    const S = window.CW.STYLE;
+    const cur = currentStyle();
+    const rows = S.fields.filter((f) => !f.when || f.when(cur)).map((f) => `
+      <div class="cz-row"><div class="cz-label">${f.label}</div>
+        ${f.type === 'colour'
+          ? `<div class="cz-swatches">${S.palette.map((c) => `<button class="cz-sw ${cur[f.key] === c ? 'on' : ''}" style="--c:${c}" data-cz="${f.key}" data-v="${c}" aria-label="${c}"></button>`).join('')}</div>`
+          : `<div class="cz-chips">${f.options.map(([v, label, em]) => `<button class="cz-chip ${(cur[f.key] || 'none') === v ? 'on' : ''}" data-cz="${f.key}" data-v="${v}"><span>${em}</span>${label}</button>`).join('')}</div>`}
+      </div>`).join('');
+    return `<div class="row"><h1 class="grow" style="margin:0">🎨 Your character</h1><button class="btn small" data-czp="close">Done</button></div>
+      ${meSolo('small')}
+      ${kindPicker()}
+      <button class="btn block ghost" data-czp="random" style="margin:10px 0 4px">🎲 Surprise me</button>
+      <div class="cz">${rows}</div>
+      <button class="btn block" data-czp="close" style="margin-top:14px">Done</button>`;
+  }
+  function bindCustom() {
+    main.querySelectorAll('[data-czp]').forEach((b) => b.addEventListener('click', () => {
+      window.CW.buzz(15);
+      if (b.dataset.czp === 'open') { cz.open = true; window.scrollTo(0, 0); }
+      if (b.dataset.czp === 'close') { cz.open = false; window.scrollTo(0, 0); }
+      if (b.dataset.czp === 'random') { send('style', { style: window.CW.STYLE.random(), replace: true }); return; }
+      lastFormKey = ''; draw();
+    }));
+    main.querySelectorAll('[data-cz]').forEach((b) => b.addEventListener('click', () => {
+      window.CW.buzz(12);
+      // optimistic: show the change straight away, the server confirms a moment later
+      const next = { ...currentStyle(), [b.dataset.cz]: b.dataset.v };
+      state.me.style = next;
+      if (b.dataset.cz === 'colour') state.me.colour = b.dataset.v;
+      send('style', { style: next, replace: true });
+      lastFormKey = ''; draw();
+    }));
+  }
+
   function lobby() {
     if (ph.open) return photoPanel();
+    if (cz.open) return customPanel();
     const others = state.players.map((p) => `<span class="avatar-chip ${p.connected ? '' : 'off'}" style="font-size:.8em"><span class="pic">${window.CW.avatar(p, 'idle')}</span><span class="nm">${esc(p.name)}</span></span>`).join(' ');
     if (state.me.isVIP) {
       return `<h1>You're the VIP 👑</h1><p class="dim">Pick a game and start when everyone's in.</p>
@@ -329,12 +374,13 @@
     return `<div class="wait"><div>${meSolo()}${lookButtons()}<h2 style="margin-top:12px">You're in!</h2><p class="dim">This is you. Tonight: are you smarter than <b style="color:var(--yellow)">${esc(state.crew.name)}</b>?</p><p class="dim">Waiting for the VIP to start the game.</p>${photoButton()}</div></div><div class="row" style="gap:6px;justify-content:center">${others}</div>`;
   }
 
-  const lookButtons = () => {
+  const kindPicker = () => {
     const mine = window.CW.traits(state.me).kind;
     return `<div class="kind-pick">${window.CW.KINDS.map((k) => `<button class="kind ${k.id === mine ? 'on' : ''}" data-kind="${k.id}" aria-label="${k.name}">
-      <span class="pic">${window.CW.avatar({ ...state.me, kind: k.id }, k.id === mine ? 'happy' : 'idle')}</span><small>${k.name}</small></button>`).join('')}</div>
-      <div class="lobby-me"><button class="btn small ghost" data-me="look">🔀 New look</button><button class="btn small ghost" data-me="colour">🎨 Colour</button></div>`;
+      <span class="pic">${window.CW.avatar({ ...state.me, kind: k.id }, k.id === mine ? 'happy' : 'idle')}</span><small>${k.name}</small></button>`).join('')}</div>`;
   };
+  const lookButtons = () => `${kindPicker()}
+      <div class="lobby-me"><button class="btn small" data-czp="open">🎨 Customise your character</button></div>`;
 
   function vipControls(g) {
     const done = g.screen === 'over' || g.screen === 'results';
@@ -635,6 +681,7 @@
   // ---------- events ----------
   function bind(g) {
     bindPhotos();
+    bindCustom();
     main.querySelectorAll('[data-me]').forEach((b) => b.addEventListener('click', () => { window.CW.buzz(15); send(b.dataset.me); }));
     main.querySelectorAll('[data-kind]').forEach((b) => b.addEventListener('click', () => { window.CW.buzz(15); send('kind', { kind: b.dataset.kind }); }));
     const kp = main.querySelector('.kind-pick .on');

@@ -47,7 +47,7 @@ class BaseGame {
 
   get players() { return this.room.players; }
   player(id) { return this.room.player(id); }
-  pub(p) { return p ? { id: p.id, name: p.name, colour: p.colour, look: p.look, kind: p.kind } : null; }
+  pub(p) { return p ? { id: p.id, name: p.name, colour: p.colour, look: p.look, kind: p.kind, style: p.style } : null; }
 
   // One phase timer at a time: setting a new one replaces the old.
   timer(ms, fn) {

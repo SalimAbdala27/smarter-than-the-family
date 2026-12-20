@@ -142,6 +142,11 @@ io.on('connection', (socket) => {
       room.update();
       return ack(cb, res);
     }
+    if (type === 'style') {
+      const res = room.setStyle(p, msg.data || {});
+      room.update();
+      return ack(cb, res);
+    }
     if (type === 'look' || type === 'colour') {
       const res = type === 'look' ? room.shuffleLook(p) : room.nextColour(p);
       room.update();

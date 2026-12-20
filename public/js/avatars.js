@@ -54,7 +54,20 @@
     const kind = KIND_IDS.includes(p.kind) ? p.kind : KIND_IDS[(h >>> 9) % KIND_IDS.length];
     const parts = kindParts(kind, p.colour);
     const accIndex = HATS_OK.includes(kind) ? (h >>> 3) % ACCESSORIES.length : (((h >>> 3) % 3) === 0 ? ACCESSORIES.length - 1 : 0);
-    return { kind, body: parts.body != null ? parts.body : h % BODIES.length, acc: accIndex, hat: HAT_COLOURS[(h >>> 6) % HAT_COLOURS.length], glasses: accIndex === ACCESSORIES.length - 1, colour: p.colour };
+    const base = { kind, body: parts.body != null ? parts.body : h % BODIES.length, acc: accIndex, hat: HAT_COLOURS[(h >>> 6) % HAT_COLOURS.length], glasses: accIndex === ACCESSORIES.length - 1, colour: p.colour };
+    const ACC_NAMES = ['none', 'bobble', 'cap', 'crown', 'headphones', 'tophat', 'none'];
+    const st = p.style || null;
+    if (!st) return { ...base, hatName: ACC_NAMES[accIndex], eyes: base.glasses ? 'glasses' : 'none', top: 'none', extra: 'none', sig: '' };
+    // Their own outfit from the customiser.
+    const hatName = st.hat || 'none';
+    const HAT_ACC = { none: 0, bobble: 1, cap: 2, crown: 3, headphones: 4, tophat: 5, party: 1, santa: 1 };
+    const accCol = st.accCol || base.hat;
+    return {
+      ...base, acc: HAT_ACC[hatName] || 0, hatName, hat: hatName === 'santa' ? '#e63946' : accCol, accCol,
+      eyes: st.eyes || 'none', glasses: !!st.eyes && st.eyes !== 'none',
+      top: st.top || 'none', topCol: st.topCol || '#4cc9f0', extra: st.extra || 'none', shoes: st.shoes || null,
+      sig: JSON.stringify(st),
+    };
   }
 
   const ACCESSORIES = [
@@ -90,11 +103,15 @@
         : `<path d="M42 66 Q50 74 58 66" fill="none" stroke="${INK}" stroke-width="3.5" stroke-linecap="round"/>`;
     }
     const cheeks = mood === 'ghost' ? '' : '<circle cx="30" cy="63" r="4.5" fill="#ff8fab" opacity=".55"/><circle cx="70" cy="63" r="4.5" fill="#ff8fab" opacity=".55"/>';
-    const specs = glasses && mood !== 'ghost' ? `<g fill="none" stroke="${INK}" stroke-width="3"><circle cx="40" cy="52" r="10"/><circle cx="60" cy="52" r="10"/><path d="M50 52 L50 52"/></g>` : '';
+    const specs = !glasses || mood === 'ghost' ? ''
+      : glasses === 'monocle' ? `<g fill="none" stroke="#c9a227" stroke-width="3"><circle cx="60" cy="52" r="10"/><path d="M68 58 Q74 70 70 82" stroke-width="1.5"/></g>`
+      : glasses === 'shades' ? `<g stroke="${INK}" stroke-width="3"><rect x="29" y="45" width="20" height="13" rx="5" fill="#14112b"/><rect x="51" y="45" width="20" height="13" rx="5" fill="#14112b"/><path d="M49 50 L51 50"/></g><path d="M33 48 L38 48" stroke="#fff" stroke-width="2" opacity=".6"/>`
+      : `<g fill="none" stroke="${INK}" stroke-width="3"><circle cx="40" cy="52" r="10"/><circle cx="60" cy="52" r="10"/><path d="M50 52 L50 52"/></g>`;
     return { cheeks, eyes, specs, mouth };
   }
   const faceSvg = (mood, glasses, up = 0) => { const f = face(mood, glasses); return f.cheeks + (up ? `<g transform="translate(0 -${up})">${f.eyes}${f.specs}</g>` : f.eyes + f.specs) + f.mouth; };
 
+  let avClip = 0;
   function avatar(p, mood = 'idle', cls = '') {
     const t = traits(p);
     // 3D version when the 3D layer is loaded (ghosts stay 2D: they're see-through)
@@ -107,16 +124,20 @@
     const hat = t.hat;
     const ghost = mood === 'ghost';
     const kp = ghost ? {} : kindParts(t.kind, p.colour);
-    const footInk = kp.feet || INK;
+    const footInk = (!ghost && t.shoes) || kp.feet || INK;
+    const clipId = `avc${(avClip += 1)}`;
+    const topY = { tee: 72, footy: 72, hoodie: 68, tracksuit: 68, jumper: 68 }[t.top];
+    const longSleeve = ['hoodie', 'tracksuit', 'jumper'].includes(t.top);
+    const armCol = !ghost && longSleeve ? t.topCol : INK;
     const shift = `translate(0 ${body.top - 22})`;
     const legs = ghost ? '' : `
       <g class="leg l"><rect x="35" y="84" width="9" height="18" rx="4.5" fill="${p.colour}" stroke="${INK}" stroke-width="3"/><ellipse cx="38" cy="104" rx="8" ry="4.5" fill="${footInk}" stroke="${INK}" stroke-width="${kp.feet ? 2 : 0}"/></g>
       <g class="leg r"><rect x="56" y="84" width="9" height="18" rx="4.5" fill="${p.colour}" stroke="${INK}" stroke-width="3"/><ellipse cx="62" cy="104" rx="8" ry="4.5" fill="${footInk}" stroke="${INK}" stroke-width="${kp.feet ? 2 : 0}"/></g>`;
     const arms = ghost ? '' : mood === 'sad'
-      ? `<path d="M18 66 L14 84" stroke="${INK}" stroke-width="5" stroke-linecap="round"/><path d="M82 66 L86 84" stroke="${INK}" stroke-width="5" stroke-linecap="round"/>`
+      ? `<path d="M18 66 L14 84" stroke="${armCol}" stroke-width="5" stroke-linecap="round"/><path d="M82 66 L86 84" stroke="${armCol}" stroke-width="5" stroke-linecap="round"/>`
       : mood === 'happy' || mood === 'scared'
-      ? `<path d="M18 60 L6 40" stroke="${INK}" stroke-width="5" stroke-linecap="round"/><path d="M82 60 L94 40" stroke="${INK}" stroke-width="5" stroke-linecap="round"/>`
-      : `<path class="arm l" d="M18 64 L8 74" stroke="${INK}" stroke-width="5" stroke-linecap="round"/><path class="arm r" d="M82 64 L92 72" stroke="${INK}" stroke-width="5" stroke-linecap="round"/>`;
+      ? `<path d="M18 60 L6 40" stroke="${armCol}" stroke-width="5" stroke-linecap="round"/><path d="M82 60 L94 40" stroke="${armCol}" stroke-width="5" stroke-linecap="round"/>`
+      : `<path class="arm l" d="M18 64 L8 74" stroke="${armCol}" stroke-width="5" stroke-linecap="round"/><path class="arm r" d="M82 64 L92 72" stroke="${armCol}" stroke-width="5" stroke-linecap="round"/>`;
     return `<svg class="av ${mood} k-${t.kind} ${cls}" viewBox="0 -12 100 122" aria-label="${(p.name || '').replace(/"/g, '')}">
       ${legs}${arms}
       <g class="bod">
@@ -124,7 +145,11 @@
         <path d="${ghost ? GHOST : body.d}" fill="${ghost ? '#e9e4ff' : p.colour}" stroke="${INK}" stroke-width="3.5" ${ghost ? 'opacity=".75"' : ''}/>
         ${ghost ? '' : '<ellipse cx="36" cy="38" rx="7" ry="4" fill="#fff" opacity=".35" transform="rotate(-30 36 38)"/>'}
         ${kp.front || ''}
-        ${faceSvg(mood, accIndex === ACCESSORIES.length - 1, kp.eyesUp ? kp.eyesUp - (body.top - 22) * 0 : 0)}
+        ${!ghost && topY ? `<clipPath id="${clipId}"><path d="${body.d}"/></clipPath><g clip-path="url(#${clipId})"><rect x="0" y="${topY}" width="100" height="40" fill="${t.topCol}" stroke="${INK}" stroke-width="3"/>${t.top === 'jumper' ? `<rect x="0" y="${topY + 7}" width="100" height="4" fill="#fff"/>` : ''}${t.top === 'footy' ? `<rect x="46" y="${topY}" width="8" height="40" fill="#fff" opacity=".85"/>` : ''}</g><path d="${body.d}" fill="none" stroke="${INK}" stroke-width="3.5"/>` : ''}
+        ${!ghost && t.extra === 'scarf' ? `<path d="M24 70 Q50 80 76 70 L76 76 Q50 86 24 76 Z" fill="${t.accCol}" stroke="${INK}" stroke-width="2.5"/><rect x="60" y="74" width="8" height="16" rx="2" fill="${t.accCol}" stroke="${INK}" stroke-width="2.5"/>` : ''}
+        ${!ghost && t.extra === 'bowtie' ? `<path d="M50 76 L40 70 L40 82 Z M50 76 L60 70 L60 82 Z" fill="${t.accCol}" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/><circle cx="50" cy="76" r="3" fill="${t.accCol}" stroke="${INK}" stroke-width="2"/>` : ''}
+        ${!ghost && t.extra === 'chain' ? '<path d="M34 72 Q50 86 66 72" fill="none" stroke="#ffd23f" stroke-width="3.5" stroke-dasharray="2 1.5"/><circle cx="50" cy="80" r="4" fill="#ffd23f" stroke="#14112b" stroke-width="1.5"/>' : ''}
+        ${faceSvg(mood, t.eyes && t.eyes !== 'none' ? t.eyes : false, kp.eyesUp ? kp.eyesUp - (body.top - 22) * 0 : 0)}
         ${kp.top || ''}
         ${ghost ? '' : `<g transform="${shift}">${ACCESSORIES[accIndex](hat)}</g>`}
       </g>

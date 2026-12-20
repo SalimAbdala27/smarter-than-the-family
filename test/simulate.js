@@ -271,8 +271,18 @@ async function playGame(host, bots, gameId, options) {
   if (!baby || !baby.options.includes('BEX') || baby.owner !== bots[1].state.me.id) throw new Error('baby photo question wrong');
   console.log('Photo round ✓', photoQs.map((x) => `${x.kind}${x.options ? ` [${x.options.join(', ')}]` : ''}`).join(' | '));
 
-  // Head to Head needs 3+: drop to 2 and check it refuses.
+  // Character customiser: good values stick, made-up ones are dropped, the body colour follows.
   await emit(host, 'host:action', { type: 'lobby' });
+  await sleep(100);
+  const okStyle = await emit(bots[0].s, 'player:action', { type: 'style', data: { style: { top: 'hoodie', topCol: '#e63946', hat: 'santa', colour: '#1d4ed8', eyes: 'lasers', extra: '<script>', shoes: 'red' }, replace: true } });
+  await sleep(150);
+  const meStyle = bots[0].state.me.style || {};
+  if (!okStyle.ok || meStyle.top !== 'hoodie' || meStyle.hat !== 'santa' || meStyle.eyes || meStyle.extra || meStyle.shoes || bots[0].state.me.colour !== '#1d4ed8') throw new Error(`style not cleaned: ${JSON.stringify(meStyle)}`);
+  const pubStyle = (bots[1].state.players.find((x) => x.id === bots[0].state.me.id) || {}).style || {};
+  if (pubStyle.hat !== 'santa') throw new Error('other players do not see the outfit');
+  console.log('Customiser ✓', JSON.stringify(meStyle));
+
+  // Head to Head needs 3+: drop to 2 and check it refuses.
   bots[2].s.disconnect(); bots[3].s.disconnect();
   await sleep(150);
   const refuse = await emit(host, 'host:action', { type: 'start', data: { gameId: 'headtohead' } });

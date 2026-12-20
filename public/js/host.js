@@ -175,6 +175,7 @@
     cue(g);
     // While people are reading and answering, the background steps back so the question is the star.
     document.body.classList.toggle('focus', !!g && FOCUS.includes(g.screen));
+    main.dataset.scene = g ? `${g.id}|${cardKey(g)}|${g.screen}` : 'lobby'; // used by the end-to-end test
     $('.host-top .logo').innerHTML = `ARE YOU <b>SMARTER</b> THAN <b>${esc(s.crew.name.toUpperCase())}?</b>`;
     document.title = `Are You Smarter Than ${s.crew.name}?`;
     window.CW.gid = g ? g.gid : '';
@@ -219,7 +220,7 @@
       <button class="btn small ghost" id="lobby">Back to lobby</button>`;
     const on = (id, fn) => { const el = $(`#${id}`); if (el) el.onclick = fn; };
     on('skip', () => action('next'));
-    on('lobby', () => { if (confirm('End this game and go back to the lobby?')) action('lobby'); });
+    on('lobby', () => { if (!canSkip || confirm('End this game and go back to the lobby?')) action('lobby'); });
     on('again', () => action('again'));
     on('flag', () => action('flag'));
     on('replay', () => action('start', { gameId: g.id, options: window.CW.lobby.pick.options }));

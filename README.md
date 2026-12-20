@@ -111,6 +111,12 @@ Node + Express + Socket.IO, with plain HTML/JS on the front end and no build ste
 
 ## Latest additions
 - **3D characters everywhere**: every player is drawn in 3D (lobby, crowds, scoreboards, chase, phones) with moods like happy, sad, scared and running. Press ✨ on the TV to switch 3D off on a slow screen.
+- **Character customiser**: on your phone in the lobby, tap 🎨 Customise to pick your character and dress them up: body colour, tops (T-shirt, hoodie, tracksuit, footy shirt, Christmas jumper), hats (bobble, cap, crown, headphones, top hat, party hat, Santa hat), glasses, shades or a monocle, a scarf, bow tie, gold chain or cape, and shoe colour. Or hit 🎲 Surprise me.
+- **TV fits the screen**: no scrolling; a screen with lots on it shrinks a little to fit.
 - **Calmer TV**: the 3D background is quieter, and it fades and pauses while a question is up so you can concentrate.
 - **Imposter**: while the imposter guesses the word, everyone's clues stay on the TV and on their phone.
 - **Animations**: the Final Chase has hopping, dust, stomps, a danger glow and a poof when someone's caught. Stop the Bus has a slot-machine letter and a skidding bus with a STOP sign. Longshots has a striker running up, a diving keeper and GOAL/WORLDIE stamps.
+
+## Testing
+- `npm test`: bots play every game against the server (fast).
+- `npm run e2e`: real browsers. A TV page and four phones join, customise their characters and play every game through the actual screens. Fails on page errors, broken requests, a TV screen that needs scrolling, or a phone screen wider than the phone. Screenshots of every screen go to `test/e2e-shots/`. Needs Playwright (`npm i -D playwright && npx playwright install chromium`). Test the live site with `BASE_URL=https://smarter-than-the-family.onrender.com npm run e2e`, and pick games with `GAMES=pubquiz,saywhat`.
