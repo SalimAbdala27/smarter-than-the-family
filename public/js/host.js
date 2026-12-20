@@ -92,7 +92,7 @@
   window.addEventListener('cw3d-ready', () => { if (state && joinInfo) draw(); });
 
   // ---------- look and sound per game ----------
-  const THEME = { pubquiz: ['pub', 'pubquiz'], stopthebus: ['road', 'stopthebus'], imposter: ['spot', 'imposter'], storytime: ['night', 'storytime'], headtohead: ['arena', 'headtohead'], doodle: ['paper', 'doodle'], awards: ['stage', 'awards'], longshots: ['stadium', 'longshots'] };
+  const THEME = { pubquiz: ['pub', 'pubquiz'], stopthebus: ['road', 'stopthebus'], imposter: ['spot', 'imposter'], storytime: ['night', 'storytime'], headtohead: ['arena', 'headtohead'], doodle: ['paper', 'doodle'], awards: ['stage', 'awards'], longshots: ['stadium', 'longshots'], saywhat: ['party', 'doodle'] };
   // Screens that update the same "card" in place rather than moving to a new one.
   const SAME_CARD = { pubquiz: { reveal: 'question' }, headtohead: { battleResult: 'battle', finalResult: 'finalVote' }, stopthebus: { stopping: 'write' }, doodle: { pickReveal: 'pick' } };
   function cardKey(g) {
@@ -125,7 +125,14 @@
     else if (sc === 'chaseReveal' && g.chase && g.chase.log && g.chase.log.caught.length) jingle([523, 415, 330, 262]);
     else if (g.id === 'awards' && sc === 'award') { window.CW.audio.duck(true); sfx.drumroll(2); sfx.fanfare(2.05); setTimeout(() => window.CW.confetti(g.award.final ? 220 : 90, { spread: 0.6 }), 2050); }
     else if (g.id === 'awards' && sc === 'intro') sfx.sting();
-    else if (g.id === 'longshots' && sc === 'replay') g.rows.forEach((r, i) => setTimeout(() => { sfx.swoosh(); setTimeout(() => (r.tier >= 4 ? sfx.cheer() : r.tier ? sfx.ding() : sfx.buzzer()), 700); }, 800 + i * 1300));
+    else if (g.id === 'longshots' && sc === 'replay') g.rows.forEach((r, i) => setTimeout(() => {
+      sfx.pop(); sfx.swoosh();
+      setTimeout(() => {
+        if (r.tier >= 4) { sfx.cheer(); window.CW.confetti(40, { x: 80, y: 30 + i * 9, spread: 0.3 }); } else if (r.tier) sfx.ding(); else sfx.buzzer();
+      }, 700);
+    }, 800 + i * 1300));
+    else if (g.id === 'saywhat' && sc === 'answer') { sfx.drumroll(0.5); setTimeout(() => (g.results.length ? sfx.fanfare() : sfx.wah()), 550); }
+    else if (g.id === 'stopthebus' && sc === 'stopping' && g.stoppedBy) { sfx.horn(); setTimeout(() => sfx.screech(), 250); }
     else if (g.id === 'doodle' && sc === 'pickReveal') { g.reveal.forEach((o, i) => setTimeout(() => (o.truth ? sfx.ding() : sfx.pop()), 600 + i * 1700)); if (g.reveal.length) sfx.drumroll(0.6 + (g.reveal.length - 1) * 1.7); }
     else if (g.id === 'pubquiz' && sc === 'reveal') {
       window.CW.audio.duck(true);
@@ -164,7 +171,7 @@
     const fn = VIEWS[g.id] && VIEWS[g.id][g.screen];
     const key = `${cardKey(g)}|${g.screen}`;
     if (g.screen === 'loading') render(main, `<div class="center"><div class="big-q wobble">✍️</div><p class="kicker" style="margin-top:3vh">${esc(g.loadingLabel || 'Loading…')}</p></div>`, key);
-    else if (fn) { stageWant = null; render(main, fn(g, s), key); }
+    else if (fn) { stageWant = null; render(main, fn(g, s), key); if (g.id === 'saywhat') swStart(); }
     else render(main, `<p class="center dim">…</p>`, key);
     mountStage();
     main.querySelectorAll('[data-toggle]').forEach((b) => b.addEventListener('click', () => action('toggle', { pid: b.dataset.toggle })));
@@ -325,7 +332,8 @@
         <div class="banner pop">🎯 ${esc(g.imposter.name)} WAS THE IMPOSTER!</div>
         <div style="width:10em;height:11em;margin:2vh auto">${window.CW.avatar(g.imposter, 'scared')}</div>
         <div class="big-q" style="font-size:2em">…but if they can guess the secret word, they steal the round!</div>
-        <div class="imp-cat" style="margin-top:2vh">Category: <b>${esc(g.category)}</b></div>`,
+        <div class="imp-cat" style="margin-top:2vh">Category: <b>${esc(g.category)}</b></div>
+        <div class="imp-clue-wall">${g.table.filter((p) => p.id !== g.imposter.id && p.clues.length).map((p, i) => `<div class="cw" style="--i:${i};--c:${p.colour}"><small>${esc(p.name)}</small>${p.clues.map((c) => `<b>${esc(c)}</b>`).join('')}</div>`).join('')}</div>`,
       roundResult: (g) => {
         const headline = { escaped: `${esc(g.imposter.name)} GOT AWAY WITH IT! +300`, stole: `${esc(g.imposter.name)} GUESSED IT AND STOLE THE ROUND! +200`, caught: 'IMPOSTER CAUGHT! EVERYONE ELSE +100' }[g.outcome];
         return `<div class="kicker">THE SECRET WORD WAS</div>
@@ -411,6 +419,19 @@
         <div class="aw-grid">${g.all.filter((a) => !a.final).map(awCard).join('') || (g.all.length ? '' : '<p class="dim">Play a few games first!</p>')}</div>
         ${g.all.filter((a) => a.final).map((a) => awCard(a, g.all.length)).join('')}`,
     },
+    saywhat: {
+      picture: (g) => `${timerBar()}
+        <div class="kicker">SAY WHAT YOU SEE · ${g.n} OF ${g.total}</div>
+        ${swStage(g, false)}
+        ${crowd(state.players.filter((p) => p.connected).map((p) => ({ ...p, state: g.solved.includes(p.id) ? 'done' : 'typing' })))}`,
+      answer: (g) => `
+        <div class="kicker">SAY WHAT YOU SEE · ${g.n} OF ${g.total}</div>
+        ${swStage(g, true)}
+        <div class="sw-answer">“${esc(g.answer)}”</div>
+        <div class="sw-results">${g.results.length ? g.results.map((r, i) => `<span class="sw-r" style="--i:${i}"><span class="mini">${window.CW.avatar(r, 'happy')}</span>${esc(r.name)} <b>+${r.pts}</b>${r.first ? ' ⚡' : ''}</span>`).join('') : '<span class="dim">Nobody got it!</span>'}</div>`,
+      board: (g) => `<div class="banner">THE SCORES</div><p class="center dim">After ${g.n} of ${g.total} pictures</p>${scoreboard(g.scores)}`,
+      over: (g) => winner(g.scores),
+    },
     longshots: {
       shot: (g) => `${timerBar()}
         <div class="kicker">LONGSHOTS · SHOT ${g.n} OF ${g.total} · ${g.pack === 'football' ? '⚽ FOOTBALL' : '📱 POP CULTURE'}</div>
@@ -434,6 +455,45 @@
     },
   };
 
+  // ---------- Say What You See: the picture and its tiles ----------
+  const SW_ANIMS = ['fall', 'bob', 'float', 'spin', 'shake', 'pulse', 'jump', 'slide', 'sway', 'hammer'];
+  function swItem(spec, i) {
+    const [glyph, x, y, s, ...flags] = spec.split(' ');
+    const text = glyph.startsWith('t:');
+    const cls = flags.filter((f) => SW_ANIMS.includes(f) || ['flip', 'blue', 'black', 'gold', 'faded'].includes(f));
+    const d = (flags.find((f) => /^d[\d.]+$/.test(f)) || 'd0').slice(1);
+    const r = (flags.find((f) => /^r-?\d+$/.test(f)) || 'r0').slice(1);
+    return `<span class="sw-i ${text ? 'sw-t' : ''} ${cls.join(' ')}" style="left:${x}%;top:${y}%;--s:${s};--d:${d}s;--r:${r}deg;--n:${i}"><span>${esc(text ? glyph.slice(2).replace(/_/g, ' ') : glyph)}</span></span>`;
+  }
+  const swGone = { key: '', set: new Set() };
+  function swStage(g, open) {
+    const key = `${g.gid}-${g.n}`;
+    if (swGone.key !== key) { swGone.key = key; swGone.set = new Set(); }
+    return `<div class="sw-wrap"><div class="sw-stage">
+      ${g.scene.map(swItem).join('')}
+      <div class="sw-tiles ${open ? 'open' : ''}" data-started="${g.started}" data-ms="${g.tileMs}" data-order="${g.order.join(',')}">
+        ${g.order.map((_, t) => `<i class="${swGone.set.has(t) || open ? 'gone' : ''}" data-t="${t}"><b>${t + 1}</b></i>`).join('')}
+      </div></div></div>`;
+  }
+  let swTimer = null;
+  function swTick() {
+    const tiles = main.querySelector('.sw-tiles:not(.open)');
+    if (!tiles) { clearInterval(swTimer); swTimer = null; return; }
+    const order = tiles.dataset.order.split(',').map(Number);
+    const off = Math.min(order.length, Math.floor((window.CW.now() - Number(tiles.dataset.started)) / Number(tiles.dataset.ms)));
+    order.slice(0, off).forEach((t) => {
+      if (swGone.set.has(t)) return;
+      swGone.set.add(t);
+      const el = tiles.querySelector(`[data-t="${t}"]`);
+      if (el) { el.classList.add('off'); sfx.blip(); }
+    });
+  }
+  function swStart() {
+    if (!main.querySelector('.sw-tiles:not(.open)')) return;
+    swTick();
+    if (!swTimer) swTimer = setInterval(swTick, 150);
+  }
+
   // ---------- Longshots replay lanes ----------
   const LS_BANDS = [[6, 'Tap-in'], [18, 'Edge of the box'], [30, 'Long range'], [50, 'Halfway line'], [100, "Keeper's goal"]];
   // Distance from goal as a % of the lane (square-root scale so short shots don't all bunch up).
@@ -446,7 +506,9 @@
       <div class="who"><span class="mini">${window.CW.avatar(r.player, mood)}</span><span>${esc(r.player.name)}</span></div>
       <div class="ls-track">
         ${LS_BANDS.map(([y]) => `<i class="ls-mark" style="left:${94 - lsPos(y)}%"><b>${y}</b></i>`).join('')}
-        <span class="net"></span><span class="ball">⚽</span>${r.tier ? '' : '<span class="glove">🧤</span>'}
+        <span class="striker">${window.CW.avatar(r.player, 'run')}</span>
+        <span class="net"></span><span class="keeper">🧤</span><span class="ball">⚽</span>${r.tier ? '' : '<span class="glove">🧤</span>'}
+        ${r.tier >= 4 ? '<span class="wstamp">WORLDIE!</span>' : r.tier ? '<span class="gstamp">GOAL!</span>' : ''}
       </div>
       <div class="res"><b>“${esc(r.text)}”</b>
         <span>${r.tier ? `<em>${r.yards}</em> yds · ${esc(r.band)}${r.crowded ? ' · crowded box, half' : ''}${r.allowed ? ' · allowed' : ''}` : '<em class="no">SAVED</em>'}</span>
@@ -477,12 +539,20 @@
       </div>`).join('')}</div>`;
   }
 
+  // The letter spins like a slot machine before landing (only the first time it's shown).
+  function stbLetter(g) {
+    const A = 'ABCDEFGHIJKLMNOPRSTW';
+    const reel = Array.from({ length: 14 }, (_, i) => A[(i * 7 + g.round * 3) % A.length]).concat(g.letter);
+    return `<div class="stb-letter roll" data-a="letter-${g.gid}-${g.round}"><div class="reel">${reel.map((c) => `<b>${esc(c)}</b>`).join('')}</div></div>`;
+  }
+
   function stbWrite(g) {
     const stopping = g.screen === 'stopping';
     return `${timerBar()}
       <div class="kicker">STOP THE BUS · ROUND ${g.round} OF ${g.rounds}</div>
-      <div class="stb-letter pop">${esc(g.letter)}</div>
-      ${stopping ? `<div class="banner pop" style="font-size:2.2em">🚌 ${g.stoppedBy ? `${esc(g.stoppedBy.name)} STOPPED THE BUS!` : 'TIME\'S NEARLY UP!'} <span data-secs></span></div>` : ''}
+      ${stbLetter(g)}
+      ${stopping ? `<div class="banner pop" style="font-size:2.2em">🚌 ${g.stoppedBy ? `${esc(g.stoppedBy.name)} STOPPED THE BUS!` : 'TIME\'S NEARLY UP!'} <span data-secs></span></div>
+        ${g.stoppedBy ? `<div class="bus-stop" data-a="busstop-${g.gid}-${g.round}"><span class="skid"></span><span class="bus">🚌</span><span class="screech">SCREEEECH!</span><span class="stopsign">STOP</span></div>` : ''}` : ''}
       <div class="stb-cats">${g.categories.map((c) => `<span>${esc(c)}</span>`).join('')}</div>
       ${progress(g.progress, 'x')}`;
   }

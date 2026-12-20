@@ -154,7 +154,7 @@ io.on('connection', (socket) => {
       if (room.game) room.game.onHostAction(t, msg.data || {});
     } else if (room.game) {
       const res = room.game.onPlayerAction(p, type, msg.data || {});
-      if (res && res.error) { room.update(); return ack(cb, res); }
+      if (res && typeof res === 'object') { room.update(); return ack(cb, res.error ? res : { ok: true, ...res }); }
     }
     room.update();
     ack(cb, { ok: true });

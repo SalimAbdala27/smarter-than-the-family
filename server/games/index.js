@@ -7,8 +7,9 @@ const StopTheBus = require('./stopthebus');
 const Imposter = require('./imposter');
 const Doodle = require('./doodle');
 const Longshots = require('./longshots');
+const SayWhat = require('./saywhat');
 const Awards = require('./awards');
 
-const GAMES = Object.fromEntries([StoryTime, HeadToHead, PubQuiz, Longshots, StopTheBus, Imposter, Doodle, Awards].map((G) => [G.meta.id, G]));
+const GAMES = Object.fromEntries([StoryTime, HeadToHead, PubQuiz, Longshots, SayWhat, StopTheBus, Imposter, Doodle, Awards].map((G) => [G.meta.id, G]));
 
 module.exports = { GAMES };

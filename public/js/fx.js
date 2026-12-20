@@ -79,6 +79,8 @@
     fanfare(at = 0) { [[67, 0, 0.16], [67, 0.16, 0.16], [67, 0.32, 0.16], [72, 0.48, 0.7], [76, 0.48, 0.7], [79, 0.48, 0.7]].forEach(([n, t, d]) => tone(midi(n), d, { at: at + t, type: 'square', vol: 0.07 })); },
     sting() { tone(midi(72), 0.5, { type: 'sawtooth', vol: 0.06 }); tone(midi(75), 0.5, { type: 'sawtooth', vol: 0.05 }); tone(midi(79), 0.5, { type: 'sawtooth', vol: 0.05 }); tone(midi(48), 0.6, { type: 'sine', vol: 0.3, to: midi(36) }); },
     swoosh() { noise(0.25, { filter: 'bandpass', freq: 3000, to: 600, vol: 0.12 }); },
+    horn(at = 0) { [0, 0.28].forEach((d) => { tone(311, 0.24, { at: at + d, type: 'square', vol: 0.09 }); tone(392, 0.24, { at: at + d, type: 'square', vol: 0.07 }); }); },
+    screech(at = 0) { noise(0.9, { at, filter: 'bandpass', freq: 3500, to: 1800, vol: 0.12 }); tone(1900, 0.8, { at, type: 'sawtooth', to: 1400, vol: 0.025 }); },
     count(at = 0) { tone(midi(84), 0.05, { at, type: 'square', vol: 0.04 }); },
   };
   // Every effect respects the sound switch.

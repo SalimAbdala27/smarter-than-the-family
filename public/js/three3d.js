@@ -88,8 +88,8 @@ function makeBody(t) {
   }
 }
 
-function makeCharacter(p) {
-  const t = CW.traits(p);
+function makeCharacter(p, ov = {}) {
+  const t = { ...CW.traits(p), ...(ov.traits || {}) };
   const root = new THREE.Group();
   const bounce = new THREE.Group(); // jumps and bobs
   const squash = new THREE.Group(); // squash and stretch around the feet
@@ -126,7 +126,7 @@ function makeCharacter(p) {
   const eyes = new THREE.Group();
   [-0.23, 0.23].forEach((x) => {
     const e = new THREE.Group();
-    e.add(part(sphere(0.135), '#ffffff', { outline: 0.03 }));
+    e.add(part(sphere(0.135), ov.eyeCol || '#ffffff', { outline: 0.03, mat: ov.eyeCol ? new THREE.MeshToonMaterial({ color: new THREE.Color(ov.eyeCol), gradientMap: GRAD, emissive: new THREE.Color(ov.eyeCol), emissiveIntensity: 0.5 }) : undefined }));
     const pupil = new THREE.Mesh(sphere(0.07), toon('#14112b'));
     pupil.position.z = 0.09;
     e.add(pupil);
@@ -134,6 +134,12 @@ function makeCharacter(p) {
     eyes.add(e);
   });
   face.add(eyes);
+  const brows = new THREE.Group();
+  [-1, 1].forEach((s) => { const b = part(new THREE.BoxGeometry(0.26, 0.06, 0.05), '#14112b', { pos: [s * 0.23, eyeY + 0.2, eyeZ + 0.06], outline: 0 }); b.rotation.z = s * -0.35; b.userData.side = s; brows.add(b); });
+  brows.visible = !!ov.brows;
+  face.add(brows);
+  const tear = new THREE.Mesh(sphere(0.06), new THREE.MeshToonMaterial({ color: 0x7cd3ff, gradientMap: GRAD }));
+  tear.scale.set(0.8, 1.3, 0.8); tear.position.set(-0.36, eyeY - 0.2, eyeZ); tear.visible = false; face.add(tear);
   if (t.glasses) {
     [-0.23, 0.23].forEach((x) => { const r = new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.025, 8, 24), toon('#14112b')); r.position.set(x, eyeY, eyeZ + 0.1); face.add(r); });
     const br = new THREE.Mesh(cyl(0.02, 0.02, 0.1, 6), toon('#14112b')); br.rotation.z = Math.PI / 2; br.position.set(0, eyeY, eyeZ + 0.12); face.add(br);
@@ -196,7 +202,7 @@ function makeCharacter(p) {
   root.add(label);
 
   const ch = {
-    root, bounce, squash, arms, legs, eyes, mouth, openMouth, label, id: p.id,
+    root, bounce, squash, arms, legs, eyes, mouth, openMouth, label, id: p.id, brows, tear, face,
     key: `${p.id}|${t.kind}|${t.body}|${t.acc}|${p.colour}|${p.name}`,
     mood: 'idle', phase: Math.random() * 10, born: performance.now(), nextBlink: performance.now() + 1500 + Math.random() * 3000, spin: 0, spinV: 0,
     jumpAt: 0,
@@ -584,6 +590,91 @@ class Bg3D {
   }
 }
 
+// ------------------------------------------------------------------ still pictures of characters
+// Crowds, scoreboards and the chase use lots of small characters, so instead of a live 3D scene each,
+// render each character's moods once to a picture and reuse it.
+function pose(ch, mood) {
+  const [L, R] = ch.arms;
+  ch.mouth.visible = true; ch.openMouth.visible = false;
+  if (mood === 'happy') { L.rotation.z = -2.5; R.rotation.z = 2.5; ch.mouth.visible = false; ch.openMouth.visible = true; ch.eyes.children.forEach((e) => { e.scale.set(1.05, 0.45, 1); }); ch.bounce.position.y = 0.12; }
+  else if (mood === 'sad') { L.rotation.z = 0.3; R.rotation.z = -0.3; ch.mouth.rotation.z = 0; ch.mouth.position.y = 1.08; ch.squash.scale.set(1.04, 0.92, 1.04); ch.eyes.children.forEach((e) => { e.scale.set(1, 0.7, 1); }); ch.tear.visible = true; ch.face.rotation.x = 0.12; }
+  else if (mood === 'scared') { L.rotation.z = -2.2; R.rotation.z = 2.2; ch.eyes.children.forEach((e) => { e.scale.setScalar(1.3); e.children[1] && e.children[1].scale.setScalar(0.6); }); ch.mouth.visible = false; ch.openMouth.visible = true; ch.openMouth.scale.set(0.7, 1.1, 0.5); ch.squash.rotation.z = 0.06; }
+  else if (mood === 'run') { L.rotation.z = -1.1; R.rotation.z = 0.4; ch.legs[0].rotation.x = 0.55; ch.legs[1].rotation.x = -0.55; ch.squash.rotation.z = -0.12; ch.eyes.children.forEach((e) => { e.children[1] && (e.children[1].position.x = 0.04); }); }
+  else if (mood === 'stomp' || mood === 'gloat') { L.rotation.z = mood === 'gloat' ? -2.3 : -0.6; R.rotation.z = mood === 'gloat' ? 2.3 : 0.6; ch.mouth.visible = false; ch.openMouth.visible = true; }
+  else if (mood === 'sulk') { L.rotation.z = 0.3; R.rotation.z = -0.3; ch.mouth.rotation.z = 0; ch.mouth.position.y = 1.08; ch.brows.children.forEach((b) => { b.rotation.z = b.userData.side * 0.35; }); }
+  else { L.rotation.z = -0.2; R.rotation.z = 0.2; }
+  ch.label.visible = false;
+  ch.root.scale.setScalar(1);
+}
+let snap = null;
+function snapper() {
+  if (snap) return snap;
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(1);
+  const scene = new THREE.Scene();
+  scene.add(new THREE.HemisphereLight(0xfff4e0, 0x3a2a6a, 1.7));
+  const key = new THREE.DirectionalLight(0xffffff, 2.3); key.position.set(2.5, 6, 7); scene.add(key);
+  const rim = new THREE.DirectionalLight(0xff8fd0, 1.1); rim.position.set(-5, 3, -4); scene.add(rim);
+  const camera = new THREE.PerspectiveCamera(28, 1, 0.1, 50);
+  snap = { renderer, scene, camera, cache: new Map() };
+  return snap;
+}
+function disposeTree(o) { o.traverse((n) => { if (n.geometry) n.geometry.dispose(); if (n.material && n.material.map) n.material.map.dispose(); }); }
+
+function snapshot(p, mood = 'idle') {
+  const t = CW.traits(p);
+  const k = `${t.kind}|${t.body}|${t.acc}|${t.hat}|${p.colour}|${mood}`;
+  const S = snapper();
+  if (S.cache.has(k)) return S.cache.get(k);
+  const W = 200; const H = 230;
+  S.renderer.setSize(W, H, false);
+  S.camera.aspect = W / H; S.camera.updateProjectionMatrix();
+  const ch = makeCharacter(p);
+  pose(ch, mood);
+  S.scene.add(ch.root);
+  const tall = t.kind === 'bunny' ? 0.45 : t.kind === 'alien' || t.kind === 'robot' ? 0.3 : 0.15;
+  S.camera.position.set(0, 1.5 + tall / 2, 5.8 + tall * 1.8);
+  S.camera.lookAt(0, 1.28 + tall / 2, 0);
+  S.renderer.render(S.scene, S.camera);
+  const url = S.renderer.domElement.toDataURL('image/png');
+  S.scene.remove(ch.root);
+  disposeTree(ch.root);
+  S.cache.set(k, url);
+  return url;
+}
+
+// The Final Chase chasers as a trio of 3D characters.
+const CREW3D = {
+  family: [{ c: '#3b1a4f', acc: 2, hat: '#5b5048' }, { c: '#561f5e', acc: 1, hat: '#ff8fab' }, { c: '#6e3a7a', acc: 6 }],
+  mates: [{ c: '#173a52', acc: 2, hat: '#ff5d73' }, { c: '#1d4a3c', acc: 1, hat: '#ffd23f' }, { c: '#5a2a1e', acc: 1, hat: '#3ddc97' }],
+  knowalls: [{ c: '#1b2a5c', acc: 5 }, { c: '#24456b', acc: 6 }, { c: '#3d2b6b', acc: 6 }],
+};
+function crewSnapshot(id = 'family', mood = 'stomp') {
+  const S = snapper();
+  const k = `crew|${id}|${mood}`;
+  if (S.cache.has(k)) return S.cache.get(k);
+  const W = 360; const H = 300;
+  S.renderer.setSize(W, H, false);
+  S.camera.aspect = W / H; S.camera.updateProjectionMatrix();
+  const group = new THREE.Group();
+  (CREW3D[id] || CREW3D.family).forEach((m, i) => {
+    const ch = makeCharacter({ id: `crew${i}`, name: '', colour: m.c, kind: 'blob' }, { traits: { kind: 'blob', body: [1, 0, 3][i], acc: m.acc, hat: m.hat || '#14112b', glasses: m.acc === 6 }, brows: true, eyeCol: '#ffd23f' });
+    pose(ch, mood);
+    ch.root.scale.setScalar([1.35, 1.12, 0.92][i]);
+    ch.root.position.set([-1.45, 0.05, 1.4][i], 0, [0, 0.4, 0.8][i]);
+    ch.root.rotation.y = [0.25, 0, -0.25][i];
+    group.add(ch.root);
+  });
+  S.scene.add(group);
+  S.camera.position.set(0, 2.2, 10.5); S.camera.lookAt(0, 1.5, 0);
+  S.renderer.render(S.scene, S.camera);
+  const url = S.renderer.domElement.toDataURL('image/png');
+  S.scene.remove(group);
+  disposeTree(group);
+  S.cache.set(k, url);
+  return url;
+}
+
 // ------------------------------------------------------------------ hook up
 let stage = null;
 let bg = null;
@@ -591,5 +682,8 @@ CW.three = {
   enabled: enabled(),
   stage() { if (!this.enabled) return null; if (!stage) stage = new Stage3D(); return stage; },
   bg() { if (!this.enabled) return null; if (!bg) bg = new Bg3D(); return bg; },
+  snapshot: (p, mood) => snapshot(p, mood),
+  crew: (id, mood) => crewSnapshot(id, mood),
+  ready: true,
 };
 window.dispatchEvent(new Event('cw3d-ready'));

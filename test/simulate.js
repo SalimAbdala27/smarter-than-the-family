@@ -11,6 +11,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const emit = (s, ev, d) => new Promise((r) => s.emit(ev, d, r));
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 const LS = require('../server/games/longshots')._questions;
+const SW = require('../server/games/saywhat')._puzzles;
 const WORDS = ['soggy', 'Slough', 'badger', 'Greggs', 'twerking', 'Blimey', '47', 'gravy', 'Danny Dyer', 'crumpets'];
 
 function bot(name) {
@@ -47,6 +48,15 @@ function act(b) {
     }
     if (g.screen === 'guess' && g.isImposter) once(`ig${g.round}`, () => send('guess', { text: 'pizza' }));
   }
+  if (g.id === 'saywhat' && g.screen === 'picture' && !g.mine) {
+    once(`sw${g.n}`, async () => {
+      const pz = SW.find((x) => JSON.stringify(x.s) === JSON.stringify(g.scene));
+      if (b.name === 'ALI') { setTimeout(() => global.__host.emit('host:action', { type: 'next' }), 3300); return send('guess', { text: pz.a[0].toUpperCase() }); }
+      if (b.name === 'BEX') { const r = await emit(b.s, 'player:action', { type: 'guess', data: { text: 'banana split' } }); b.lastWrong = r && r.wrong; setTimeout(() => send('guess', { text: `like ${pz.a[0]}` }), 2700); return undefined; }
+      if (b.name === 'CHAZ') return send('guess', { text: 'no idea' });
+      return undefined;
+    });
+  }
   if (g.id === 'longshots' && g.screen === 'shot' && !g.myShot) {
     once(`ls${g.n}`, () => {
       const q = LS.find((x) => x.q === g.question);
@@ -74,6 +84,7 @@ function act(b) {
 }
 
 async function playGame(host, bots, gameId, options) {
+  global.__host = host;
   const seen = new Set();
   let finished;
   const done = new Promise((r) => { finished = r; });
@@ -82,7 +93,7 @@ async function playGame(host, bots, gameId, options) {
     if (!g) return;
     seen.add(g.screen);
     // Host skips the "look at the screen" pauses so the test runs fast.
-    if (['reveal', 'battleResult', 'scores', 'board', 'finalResult', 'chaseIntro', 'chaseReveal', 'review', 'roundScores', 'stopping', 'discuss', 'votereveal', 'roundResult', 'pickReveal', 'table'].includes(g.screen) && !(g.id === 'longshots' && g.screen === 'replay') && !(g.id === 'imposter' && g.screen === 'reveal')) {
+    if (['reveal', 'battleResult', 'scores', 'board', 'finalResult', 'chaseIntro', 'chaseReveal', 'review', 'roundScores', 'stopping', 'discuss', 'votereveal', 'roundResult', 'pickReveal', 'table', 'answer'].includes(g.screen) && !(g.id === 'saywhat' && g.screen === 'board' && false) && !(g.id === 'longshots' && g.screen === 'replay') && !(g.id === 'imposter' && g.screen === 'reveal')) {
       setTimeout(() => host.emit('host:action', { type: 'next' }), 30);
     }
     if (g.id === 'storytime' && g.screen === 'results') finished(st);
@@ -169,6 +180,14 @@ async function playGame(host, bots, gameId, options) {
   if (!r.st.game.scores.some((x) => x.score > 0)) throw new Error('nobody scored in imposter');
 
   await emit(host, 'host:action', { type: 'lobby' });
+  // Say What You See: ALI gets it instantly (first + all 9 tiles), BEX gets it once a tile is off, CHAZ never does.
+  r = await playGame(host, bots, 'saywhat', { pictures: 8 });
+  const sw = Object.fromEntries(r.st.game.scores.map((x) => [x.name, x.score]));
+  console.log('Say What You See ✓ screens:', [...r.seen].join(' → '), '·', Object.entries(sw).map(([n, s]) => `${n} ${s}`).join(', '));
+  if (sw.ALI !== 8 * 1200) throw new Error(`ALI should have 9600, got ${sw.ALI}`);
+  if (!(sw.BEX > 0 && sw.BEX < sw.ALI)) throw new Error('BEX scoring wrong');
+  if (sw.CHAZ !== 0 || !bots[1].lastWrong) throw new Error('wrong guesses should score nothing');
+
   // Doodle Bluff is locked: it must refuse to start and stay off the lobby's pickable list.
   const locked = await emit(host, 'host:action', { type: 'start', data: { gameId: 'doodle', options: {} } });
   if (!locked.error || !/locked/.test(locked.error)) throw new Error(`doodle should be locked, got ${JSON.stringify(locked)}`);

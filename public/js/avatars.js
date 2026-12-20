@@ -97,6 +97,11 @@
 
   function avatar(p, mood = 'idle', cls = '') {
     const t = traits(p);
+    // 3D version when the 3D layer is loaded (ghosts stay 2D: they're see-through)
+    const three = window.CW.three;
+    if (three && three.enabled && three.ready && mood !== 'ghost') {
+      try { return `<img class="av av3d ${mood} k-${t.kind} ${cls}" src="${three.snapshot(p, mood === 'dance' ? 'idle' : mood)}" alt="${(p.name || '').replace(/"/g, '')}" draggable="false">`; } catch (e) { /* fall back to 2D */ }
+    }
     const body = BODIES[t.body];
     const accIndex = t.acc;
     const hat = t.hat;
@@ -165,6 +170,10 @@
   };
 
   function crew(id = 'family', mood = 'stomp') {
+    const three = window.CW.three;
+    if (three && three.enabled && three.ready) {
+      try { return `<img class="family family3d ${mood}" src="${three.crew(id, mood)}" alt="The chasers" draggable="false">`; } catch (e) { /* 2D below */ }
+    }
     const a = CREW_ART[id] || CREW_ART.family;
     const eye = (x, y) => `<ellipse cx="${x}" cy="${y}" rx="5" ry="6" fill="#ffd23f"/><circle cx="${x + 1}" cy="${y + 1}" r="2.2" fill="#14112b"/>`;
     const brow = (x, y, flip) => (mood === 'sulk'

@@ -87,7 +87,7 @@
     // Buzz on a new phase so people look down at their phones.
     const phase = g ? `${g.gid}${g.screen}${g.n || (g.chase && g.chase.n) || ''}${g.round || ''}${g.battle ? g.battle.index : ''}${g.ci != null ? `c${g.ci}` : ''}${g.di != null ? `d${g.di}` : ''}${g.turn ? g.turn.id + g.pass : ''}` : 'lobby';
     const newPhase = phase !== lastPhase;
-    if (newPhase) { lastPhase = phase; if (!reaction(g)) window.CW.buzz(40); }
+    if (newPhase) { lastPhase = phase; swMsg = ''; if (!reaction(g)) window.CW.buzz(40); }
 
     let html;
     if (!g) html = lobby();
@@ -230,6 +230,7 @@
   const pen = { c: 0, w: 10 };
   const dd = { key: null, strokes: [], auto: null };
   let ddErr = '';
+  let swMsg = '';
   function bindCanvas(g) {
     const cv = $('#ddCanvas');
     if (!cv) return;
@@ -406,7 +407,9 @@
       guess: (g) => (g.isImposter
         ? `${timer()}<h1>You've been caught!</h1><p>Guess the secret word to steal the round. Category: <b>${esc(g.category)}</b></p>
           <div class="stack"><input class="field" data-key="impguess${g.round}" id="impGuess" maxlength="40" placeholder="The word was…" autocomplete="off" enterkeyhint="send">
-          <button class="btn block pink" id="impGuessBtn">Lock in my guess</button></div>`
+          <button class="btn block pink" id="impGuessBtn">Lock in my guess</button></div>
+          <h2 style="margin-top:16px">Everyone's clues</h2><p class="dim" style="margin-top:0">These were all hints about the word…</p>
+          <div class="imp-clues-big">${g.table.filter((p) => p.id !== state.me.id && p.clues.length).map((p) => `<div class="cl"><span class="who" style="color:${p.colour}">${esc(p.name)}</span>${p.clues.map((c) => `<b>${esc(c)}</b>`).join('')}</div>`).join('') || '<p class="dim">Nobody gave a clue!</p>'}</div>`
         : wait('😬', `${esc(g.imposter.name)} is guessing the word…`, 'Fingers crossed they get it wrong')),
       roundResult: (g) => `<h1>${{ escaped: g.imposter.id === state.me.id ? 'You got away with it! 😈' : 'The imposter escaped!', stole: g.imposter.id === state.me.id ? 'You stole it! 🎯' : 'They guessed the word!', caught: g.imposter.id === state.me.id ? 'Caught! 👻' : 'Imposter caught! 🎉' }[g.outcome]}</h1>
         <p>The word was <b>${esc(g.word)}</b>. The imposter was <b>${esc(g.imposter.name)}</b>.${g.gained[state.me.id] ? ` You got <b>+${g.gained[state.me.id]}</b>.` : ''}</p>${scoreboard(g.scores)}`,
@@ -469,6 +472,20 @@
       intro: () => wait('🏆', 'Awards time!', 'Look at the big screen'),
       award: (g) => `<div class="wait"><div><div class="big">${g.award.emoji}</div><h1 style="margin-top:12px">${esc(g.award.title)}</h1><p class="dim">Look at the big screen…</p>${g.mine.length ? `<p>Your awards: <b>${g.mine.map(esc).join(', ')}</b></p>` : ''}</div></div>`,
       finale: (g) => `<h1>Tonight's awards</h1>${g.all.map((a) => `<div class="opt-btn ${a.winners.some((w) => w.id === state.me.id) ? 'sel' : ''}"><small>${esc(a.line)}</small>${a.emoji} ${esc(a.title)}: ${a.winners.map((w) => esc(w.name)).join(' & ')}</div>`).join('')}`,
+    },
+    saywhat: {
+      picture: (g) => {
+        if (g.mine) return meBig('happy', `Got it! +${g.mine.pts}`, g.mine.first ? '⚡ First to get it!' : 'Watch the others squirm…');
+        return `${timer()}<div class="kicker" style="text-align:left">PICTURE ${g.n} OF ${g.total}</div>
+          <h2 style="margin:4px 0 6px">What's the saying? 🖼️</h2>
+          <p class="dim" style="margin-top:0">Look at the TV. Tiles come off one by one: the sooner you get it, the more points. Guess as often as you like.</p>
+          <div class="stack"><input class="field" data-key="sw${g.gid}-${g.n}" id="swGuess" maxlength="60" placeholder="e.g. Two peas in a pod" autocomplete="off" autocapitalize="sentences" enterkeyhint="send">
+          <div class="err ${swMsg ? '' : 'hidden'}" id="swMsg">${esc(swMsg)}</div>
+          <button class="btn block" id="swBtn">Guess</button></div>`;
+      },
+      answer: (g) => (g.mine ? meBig('happy', `You got it! +${g.mine.pts}`, `“${esc(g.answer)}”`) : meBig('sad', 'Not this time', `It was: “${esc(g.answer)}”`)),
+      board: (g) => `<h1>Scores</h1>${scoreboard(g.scores)}`,
+      over: (g) => `<h1>Final scores</h1>${scoreboard(g.scores)}`,
     },
     longshots: {
       shot: (g) => {
@@ -641,6 +658,24 @@
       refreshStop();
       const stopBtn = $('#stopBus');
       if (stopBtn) stopBtn.onclick = () => { stbInputs.forEach(sendFill); send('stop'); };
+    }
+    // Say What You See
+    const swIn = $('#swGuess');
+    if (swIn) {
+      const go = async () => {
+        const v = swIn.value.trim();
+        if (!v) return swIn.focus();
+        const r = await send('guess', { text: v });
+        if (r && r.right) { swMsg = ''; window.CW.feedback('good', main); lastFormKey = ''; return undefined; }
+        swMsg = r && r.error ? r.error : `Nope, not “${v}”. Try again!`;
+        swIn.value = '';
+        const m = $('#swMsg'); if (m) { m.textContent = swMsg; m.classList.remove('hidden'); }
+        window.CW.buzz(120); window.CW.shake(swIn);
+        swIn.focus();
+        return undefined;
+      };
+      $('#swBtn').onclick = go;
+      swIn.onkeydown = (e) => { if (e.key === 'Enter') go(); };
     }
     // Longshots
     const lsIn = $('#lsShot');

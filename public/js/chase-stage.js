@@ -117,6 +117,38 @@
 
     runnerEl(id) { return this.el.querySelector(`.runner[data-id="${CSS.escape(id)}"]`); }
 
+    // Little puffs of dust behind something that's moving.
+    dust(el, n = 6) {
+      if (!el) return;
+      for (let i = 0; i < n; i++) {
+        this.later(i * 90, () => {
+          const d = document.createElement('i');
+          d.className = 'dust';
+          d.style.setProperty('--dx', `${-20 - Math.random() * 40}px`);
+          d.style.setProperty('--dy', `${-10 - Math.random() * 25}px`);
+          d.style.setProperty('--s', `${0.6 + Math.random() * 0.8}`);
+          el.appendChild(d);
+          this.later(800, () => d.remove());
+        });
+      }
+    }
+
+    // Caught: white flash, a puff of smoke, and the runner floats off.
+    poof(el) {
+      if (!el) return;
+      const p = document.createElement('div');
+      p.className = 'poof';
+      p.innerHTML = Array.from({ length: 9 }, (_, i) => `<i style="--a:${i * 40}deg"></i>`).join('');
+      el.appendChild(p);
+      this.later(1200, () => p.remove());
+      if (window.CW.flash) window.CW.flash('rgba(255,255,255,.55)');
+    }
+
+    danger(track) {
+      const close = track.runners.some((r) => r.status === 'running' && r.pos - track.family <= 1);
+      this.el.classList.toggle('danger', close);
+    }
+
     setMood(id, r, mood) {
       const el = this.runnerEl(id);
       if (!el || el.dataset.mood === mood) return;
@@ -172,6 +204,7 @@
     snap(track) {
       this.placeFamily(track.family, !this.state);
       track.runners.forEach((r) => { this.placeRunner(r, !this.state); this.setMood(r.id, r, this.restingMood(r, track.family)); });
+      this.danger(track);
       this.state = JSON.parse(JSON.stringify(track));
     }
 
@@ -208,6 +241,8 @@
         track.runners.filter((r) => r.moved).forEach((r) => {
           const el = this.runnerEl(r.id);
           this.setMood(r.id, r, 'run');
+          el.classList.add('hopping');
+          this.dust(el);
           this.placeRunner({ ...r, status: r.status === 'home' ? 'home' : 'running' });
           const plus = document.createElement('div');
           plus.className = 'plus';
@@ -215,6 +250,7 @@
           el.appendChild(plus);
           this.later(1500, () => plus.remove());
           this.later(950, () => {
+            el.classList.remove('hopping');
             if (r.status === 'home') { this.setMood(r.id, r, 'happy'); this.confetti(); this.placeRunner(r); }
             else this.setMood(r.id, r, 'idle');
           });
@@ -224,6 +260,10 @@
       this.later(1900, () => {
         if (log.familyRight) {
           this.setFamily('stomp');
+          const fam = this.el.querySelector('.fam-wrap');
+          fam.classList.remove('stomping'); void fam.offsetWidth; fam.classList.add('stomping');
+          this.dust(fam, 10);
+          [0, 320, 640].forEach((t) => this.later(t, () => { this.el.classList.remove('thud'); void this.el.offsetWidth; this.el.classList.add('thud'); if (window.CW.sfx) window.CW.sfx.drumroll(0.05); }));
           this.placeFamily(track.family);
           this.say(pick(this.taunts.right, n));
         } else {
@@ -239,6 +279,7 @@
           this.el.classList.remove('shake'); void this.el.offsetWidth; this.el.classList.add('shake');
           log.caught.forEach((id) => {
             const r = byId[id];
+            this.poof(this.runnerEl(id));
             this.setMood(id, r, 'ghost');
             this.placeRunner(r);
             const st = document.createElement('div');
@@ -250,6 +291,7 @@
           this.say(pick(this.taunts.home, n));
         }
         track.runners.filter((r) => r.status === 'running').forEach((r) => this.setMood(r.id, r, this.restingMood(r, track.family)));
+        this.danger(track);
         this.state = JSON.parse(JSON.stringify(track));
       });
     }

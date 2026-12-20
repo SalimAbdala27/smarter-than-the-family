@@ -34,6 +34,9 @@
       opts += `<div class="opts">${[['football', '⚽ Football'], ['culture', '📱 Pop culture & more']].map(([id, label]) => `<button class="toggle ${packs.includes(id) ? 'on' : ''}" data-pack="${id}">${label}</button>`).join('')}</div>
         <div class="opts">${[7, 10].map((n) => `<button class="toggle ${(o.shots || 7) === n ? 'on' : ''}" data-shots="${n}">${n} shots</button>`).join('')}</div>`;
     }
+    if (g.id === 'saywhat') {
+      opts += `<div class="opts">${[8, 10, 12].map((n) => `<button class="toggle ${(o.pictures || 10) === n ? 'on' : ''}" data-pictures="${n}">${n} pictures</button>`).join('')}</div>`;
+    }
     if (g.id === 'doodle') {
       opts += `<div class="opts">${[1, 2].map((r) => `<button class="toggle ${o.drawRounds === r ? 'on' : ''}" data-drounds="${r}">${r === 1 ? 'One drawing each' : 'Two drawings each'}</button>`).join('')}</div>`;
     }
@@ -41,7 +44,7 @@
       opts += `<div class="opts">${[3, 5].map((r) => `<button class="toggle ${o.rounds === r ? 'on' : ''}" data-rounds="${r}">${r} rounds</button>`).join('')}</div>
         <div class="opts">${[1, 2].map((n) => `<button class="toggle ${o.passes === n ? 'on' : ''}" data-passes="${n}">${n === 1 ? 'One clue each' : 'Two clues each'}</button>`).join('')}</div>`;
     }
-    if (state.ai && !['stopthebus', 'imposter', 'doodle', 'longshots'].includes(g.id)) {
+    if (state.ai && !['stopthebus', 'imposter', 'doodle', 'longshots', 'saywhat'].includes(g.id)) {
       opts += `<div class="opts"><button class="toggle ${o.fresh ? 'on' : ''}" data-fresh="1">✨ Fresh content from Claude</button></div>`;
     }
     const need = g.minPlayers;
@@ -102,6 +105,7 @@
       pick.options.packs = next.length ? next : cur; // always keep at least one
       rerender();
     }));
+    root.querySelectorAll('[data-pictures]').forEach((b) => b.addEventListener('click', () => { pick.options.pictures = Number(b.dataset.pictures); rerender(); }));
     root.querySelectorAll('[data-shots]').forEach((b) => b.addEventListener('click', () => { pick.options.shots = Number(b.dataset.shots); rerender(); }));
     root.querySelectorAll('[data-drounds]').forEach((b) => b.addEventListener('click', () => { pick.options.drawRounds = Number(b.dataset.drounds); rerender(); }));
     root.querySelectorAll('[data-fresh]').forEach((b) => b.addEventListener('click', () => { pick.options.fresh = !pick.options.fresh; rerender(); }));
