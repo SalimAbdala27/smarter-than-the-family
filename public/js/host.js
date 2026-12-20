@@ -165,7 +165,7 @@
       <button class="btn small ghost" id="fx3d" title="3D effects">${localStorage.getItem('cw3d') === 'off' ? '<s>✨</s>' : '✨'}</button>
       <button class="btn small ghost" id="mus" title="Music">${musicOn ? '🎵' : '<s>🎵</s>'}</button>
       <button class="btn small ghost" id="snd" title="Sound">${sound ? '🔊' : '🔇'}</button>
-      ${g ? `<span class="code-badge">Join at ${esc((joinInfo.base || '').replace(/^https?:\/\//, ''))} · <b>${s.code}</b></span>` : ''}`;
+      ${g ? `<span class="code-badge"><span class="url">${esc((joinInfo.base || '').replace(/^https?:\/\//, ''))}</span><b>${s.code}</b></span>` : ''}`;
     $('#snd').onclick = () => { sound = !sound; window.CW.audio.sfxOn = sound; localStorage.setItem('cwSound', sound ? 'on' : 'off'); sfx.blip(); draw(); };
     $('#fx3d').onclick = () => { localStorage.setItem('cw3d', localStorage.getItem('cw3d') === 'off' ? 'on' : 'off'); location.reload(); };
     $('#mus').onclick = () => { musicOn = !musicOn; window.CW.audio.musicOn = musicOn; localStorage.setItem('cwMusic', musicOn ? 'on' : 'off'); draw(); };

@@ -974,3 +974,7 @@ body.host.focus .scene { opacity: .45; }
 body.host.focus .scene * { animation-play-state: paused !important; }
 /* Crowd under a question: gentle, not bouncy */
 body.host.focus .crowd img.av3d.idle, body.host.focus .crowd .av.idle .bod { animation-duration: 4.5s; }
+/* In-game join badge: the code is the thing people need to read from the sofa */
+.code-badge { display: inline-flex; flex-direction: column; align-items: center; padding: .25em .8em .3em; margin: -.4em 0; line-height: 1; border: 2px solid #ffd23f55; box-shadow: 0 .4em 1.2em #0005; }
+.code-badge .url { font-size: .72em; opacity: .75; margin-bottom: .2em; }
+.code-badge b { font-size: 1.9em; letter-spacing: .14em; text-shadow: 0 .06em 0 #0006; }
