@@ -3,6 +3,23 @@
   const { esc, $, SHAPES, setNow, runTimers, render, scoreboard, jingle, sfx, crowd } = window.CW;
   const socket = io();
   const main = $('#main');
+  // ---------- fit to screen: never scroll the TV, shrink a too-tall screen to fit instead ----------
+  function fitMain() {
+    const cur = parseFloat(main.style.zoom) || 1;
+    if (cur === 1 && main.scrollHeight <= main.clientHeight + 2) return;
+    main.style.zoom = '';
+    let z = 1;
+    for (let i = 0; i < 12 && main.scrollHeight > main.clientHeight + 2 && z > 0.5; i++) {
+      z = Math.max(0.5, z * Math.min(0.97, main.clientHeight / main.scrollHeight));
+      main.style.zoom = String(z);
+    }
+  }
+  let fitQueued = 0;
+  const fitSoon = () => { if (!fitQueued) fitQueued = requestAnimationFrame(() => { fitQueued = 0; fitMain(); }); };
+  new MutationObserver(() => { fitSoon(); setTimeout(fitSoon, 450); setTimeout(fitSoon, 1400); }).observe(main, { childList: true });
+  window.addEventListener('resize', fitSoon);
+  main.addEventListener('load', fitSoon, true);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitSoon);
   const foot = $('#foot');
   const topRight = $('#topRight');
   let state = null;
@@ -222,19 +239,19 @@
     stageWant = three ? { mode: 'lobby', players: s.players.filter((p) => p.connected) } : null;
     render(main, `
       <div class="lobby">
-        <div class="stack"><div class="join-box stack ${league.table().length ? 'compact' : ''}">
+        <div class="stack"><div class="join-box stack ${league.table().length || s.players.length ? 'compact' : ''}">
           <div class="dim">Grab your phone and go to</div>
           <div style="font-size:1.6em;font-weight:700">${esc((joinInfo.base || '').replace(/^https?:\/\//, ''))}</div>
           <div class="dim">and enter the code</div>
-          <div class="code code3d">${[...s.code].map((c, i) => `<span style="--i:${i}">${c}</span>`).join('')}</div>
-          <div><img src="${joinInfo.qr}" alt="QR code to join"></div>
-        </div>${leagueCard()}</div>
-        <div class="stack">
+          <div class="join-row"><div class="code code3d">${[...s.code].map((c, i) => `<span style="--i:${i}">${c}</span>`).join('')}</div>
+          <div><img src="${joinInfo.qr}" alt="QR code to join"></div></div>
+        </div>
           <div class="card">
             <div class="row" style="margin-bottom:12px"><b>Players (${s.players.length}/10)</b><span class="grow"></span><span class="dim" style="font-size:.8em">👑 = VIP, can start from their phone</span></div>
             ${three ? '<div class="stage-slot lobby-stage" data-stage="lobby"></div>' : ''}
             <div class="players-grid ${three ? 'names' : ''}" style="gap:${three ? 8 : 14}px">${players || '<span class="dim">Waiting for people to join…</span>'}</div>
-          </div>
+          </div>${leagueCard()}</div>
+        <div class="stack">
           <div class="card" id="picker">${window.CW.lobby.html(s)}</div>
         </div>
       </div>`, 'lobby');

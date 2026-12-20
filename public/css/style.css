@@ -813,7 +813,7 @@ body.player { min-height: 100dvh; }
 @media (prefers-reduced-motion: reduce) { .code3d span, .game-card { animation: none !important; transform: none !important; } }
 .kind-pick { width: calc(100vw - 32px); max-width: 520px; margin-left: auto; margin-right: auto; box-sizing: border-box; }
 .code3d { font-size: .8em; }
-.join-box.compact .code3d { font-size: .68em; }
+.join-box.compact .code3d { font-size: 4.6em; }
 .lobby-stage, .podium-stage { -webkit-mask-image: linear-gradient(#000 78%, transparent); mask-image: linear-gradient(#000 78%, transparent); }
 .solo-stage { -webkit-mask-image: radial-gradient(closest-side, #000 72%, transparent 100%); mask-image: radial-gradient(closest-side, #000 72%, transparent 100%); }
 
@@ -978,3 +978,16 @@ body.host.focus .crowd img.av3d.idle, body.host.focus .crowd .av.idle .bod { ani
 .code-badge { display: inline-flex; flex-direction: column; align-items: center; padding: .25em .8em .3em; margin: -.4em 0; line-height: 1; border: 2px solid #ffd23f55; box-shadow: 0 .4em 1.2em #0005; }
 .code-badge .url { font-size: .72em; opacity: .75; margin-bottom: .2em; }
 .code-badge b { font-size: 1.9em; letter-spacing: .14em; text-shadow: 0 .06em 0 #0006; }
+/* ---------- TV fits the screen: no scrolling ---------- */
+html:has(body.host), body.host { height: 100%; overflow: hidden; }
+body.host .host-wrap { height: 100vh; height: 100dvh; min-height: 0; box-sizing: border-box; }
+body.host .host-main { min-height: 0; overflow: hidden; }
+/* Lobby: games in two columns, short cards, so the whole lobby fits on one screen */
+body.host .games { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+body.host .game-card { padding: 11px 14px; }
+body.host .game-card p { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: .78em; }
+body.host .lobby-stage { height: 26vh; min-height: 160px; }
+.join-row { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.join-box.compact .join-row { flex-direction: row; justify-content: center; gap: 1.2em; }
+.join-box.compact .code3d { font-size: 5.6em; }
+.join-box.compact .join-row img { width: 7em; height: 7em; }
