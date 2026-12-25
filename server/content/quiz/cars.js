@@ -44,5 +44,9 @@ module.exports = {
     ["Which British brand made the Defender?", ["Land Rover", "Landrover"]],
     ["Which car brand makes the Mustang?", ["Ford"]],
     ["What shape are most UK warning road signs?", "Triangle", "Circle", "Square", "Octagon"],
+    ["In the UK, how old must you be to drive a car on the road with a provisional licence?", "17", "16", "18", "15"],
+    ["Vauxhall shares its cars with which European brand?", "Opel", "Peugeot", "Renault", "Fiat"],
+    ["Which brand makes the Qashqai?", "Nissan", "Kia", "Hyundai", "Mazda"],
+    ["The Mini is built in which English city?", "Oxford", "Birmingham", "Swindon", "Sunderland"],
   ],
 };

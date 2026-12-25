@@ -194,4 +194,76 @@ module.exports = [
     'Tomatoes|Tomato|Grilled tomato': 2, 'Hash browns|Hash brown': 2, 'Fried bread': 3, 'Bubble and squeak|Bubble & squeak': 4, 'White pudding': 5 } },
   { pack: 'culture', q: 'Name a colour of the rainbow', a: {
     'Red': 1, 'Blue': 1, 'Green': 1, 'Yellow': 1, 'Orange': 2, 'Violet': 3, 'Indigo': 4 } },
+  // ---------------------------------------------------------------- added Dec 2026
+  { pack: 'culture', q: 'Name a Marvel Cinematic Universe film', a: {
+    'Avengers: Endgame|Endgame': 1, 'Avengers: Infinity War|Infinity War': 1, 'Iron Man': 1, 'The Avengers|Avengers Assemble|Avengers': 1, 'Black Panther': 1,
+    'Spider-Man: No Way Home|No Way Home': 1, 'Guardians of the Galaxy': 1, 'Iron Man 2': 2, 'Iron Man 3': 2, 'Thor': 2, 'Thor: Ragnarok|Ragnarok': 2,
+    'Captain America: The First Avenger|The First Avenger': 2, 'Captain America: The Winter Soldier|The Winter Soldier|Winter Soldier': 2,
+    'Captain America: Civil War|Civil War': 2, 'Avengers: Age of Ultron|Age of Ultron': 2, 'Ant-Man|Ant Man': 2, 'Doctor Strange': 2, 'Captain Marvel': 2,
+    'Spider-Man: Homecoming|Homecoming': 2, 'Spider-Man: Far From Home|Far From Home': 2, 'Black Widow': 2, 'Deadpool & Wolverine|Deadpool and Wolverine': 2,
+    'The Incredible Hulk': 3, 'Thor: The Dark World|The Dark World': 3, 'Guardians of the Galaxy Vol. 2|Guardians of the Galaxy 2': 3,
+    'Guardians of the Galaxy Vol. 3|Guardians of the Galaxy 3': 3, 'Ant-Man and the Wasp': 3, 'Shang-Chi and the Legend of the Ten Rings|Shang-Chi|Shang Chi': 3,
+    'Eternals': 3, 'Doctor Strange in the Multiverse of Madness|Multiverse of Madness': 3, 'Thor: Love and Thunder|Love and Thunder': 3,
+    'Black Panther: Wakanda Forever|Wakanda Forever': 3, 'The Fantastic Four: First Steps|Fantastic Four: First Steps|First Steps': 3,
+    'Ant-Man and the Wasp: Quantumania|Quantumania': 4, 'The Marvels': 4, 'Captain America: Brave New World|Brave New World': 4, 'Thunderbolts*|Thunderbolts': 4 } },
+  { pack: 'culture', q: 'Name a Disney animated film released since 2010 (not Pixar)', a: {
+    'Frozen': 1, 'Frozen II|Frozen 2': 1, 'Moana': 1, 'Encanto': 1, 'Tangled': 1, 'Zootropolis|Zootopia': 1, 'Big Hero 6': 2, 'Wreck-It Ralph|Wreck It Ralph': 2,
+    'Moana 2': 2, 'Ralph Breaks the Internet|Ralph Breaks the Internet: Wreck-It Ralph 2|Wreck-It Ralph 2': 3, 'Raya and the Last Dragon|Raya': 3, 'Wish': 3,
+    'Zootropolis 2|Zootopia 2': 3, 'Strange World': 4, 'Winnie the Pooh': 5 } },
+  { pack: 'culture', q: 'Name an Oasis song', a: {
+    'Wonderwall': 1, "Don't Look Back in Anger|Dont Look Back in Anger": 1, 'Champagne Supernova': 2, 'Live Forever': 2, 'Supersonic': 2,
+    'Stop Crying Your Heart Out': 2, 'Some Might Say': 3, 'Roll with It': 3, 'Cigarettes & Alcohol|Cigarettes and Alcohol': 3, 'Whatever': 3,
+    "Rock 'n' Roll Star|Rock n Roll Star|Rock and Roll Star": 3, 'Morning Glory': 3, 'Little by Little': 3, 'Half the World Away': 3, 'The Masterplan|Masterplan': 3,
+    "D'You Know What I Mean?|Do You Know What I Mean|D'You Know What I Mean": 3, 'Stand by Me': 3, 'All Around the World': 3, 'Acquiesce': 3, 'Slide Away': 3,
+    'Talk Tonight': 3, "She's Electric|Shes Electric": 3, 'Lyla': 4, 'The Importance of Being Idle': 4, 'Shakermaker': 4, 'Songbird': 4, 'Go Let It Out': 4,
+    'Cast No Shadow': 4, 'Hello': 4, 'Columbia': 4, 'Gas Panic!|Gas Panic': 5, 'The Shock of the Lightning': 4 } },
+  { pack: 'culture', q: 'Name an Eon James Bond film', a: {
+    'Skyfall': 1, 'Casino Royale': 1, 'Goldfinger': 1, 'No Time to Die': 1, 'Spectre': 1, 'GoldenEye|Golden Eye': 1, 'Dr. No|Dr No|Doctor No': 2,
+    'From Russia with Love': 2, 'Thunderball': 2, 'You Only Live Twice': 2, 'Live and Let Die': 2, 'The Spy Who Loved Me': 2, 'Moonraker': 2,
+    'Quantum of Solace': 2, 'Die Another Day': 2, 'Tomorrow Never Dies': 2, 'The World Is Not Enough': 2, 'The Man with the Golden Gun': 2,
+    'Diamonds Are Forever': 3, 'For Your Eyes Only': 3, 'Octopussy': 3, 'A View to a Kill': 3, 'Licence to Kill|License to Kill': 3,
+    "On Her Majesty's Secret Service|OHMSS": 3, 'The Living Daylights': 3 } },
+  { pack: 'culture', q: 'Name a Fast & Furious film', a: {
+    'The Fast and the Furious|Fast and Furious': 1, '2 Fast 2 Furious|Too Fast Too Furious': 1, 'The Fast and the Furious: Tokyo Drift|Tokyo Drift': 1,
+    'Fast Five|Fast 5': 2, 'Furious 7|Fast 7|Furious Seven': 2, 'Fast & Furious 6|Fast and Furious 6|Fast 6': 2, 'Fast X|Fast 10': 2,
+    'The Fate of the Furious|Fast 8|F8': 3, 'F9|Fast 9|F9: The Fast Saga': 3, 'Hobbs & Shaw|Hobbs and Shaw|Fast & Furious Presents: Hobbs & Shaw': 3,
+    'Fast & Furious (2009)|Fast & Furious 4|Fast 4': 4 } },
+  { pack: 'culture', q: "Name a Simpsons character who isn't one of the Simpson family", a: {
+    'Ned Flanders|Flanders': 1, 'Mr Burns|Montgomery Burns|Burns': 1, 'Moe Szyslak|Moe': 1, 'Milhouse Van Houten|Milhouse': 1, 'Krusty the Clown|Krusty': 1,
+    'Waylon Smithers|Smithers': 2, 'Barney Gumble|Barney': 2, 'Apu Nahasapeemapetilon|Apu': 2, 'Chief Wiggum|Clancy Wiggum': 2, 'Ralph Wiggum|Ralph': 2,
+    'Nelson Muntz|Nelson': 2, 'Sideshow Bob': 2, 'Principal Skinner|Seymour Skinner|Skinner': 2, 'Itchy': 3, 'Scratchy': 3, 'Edna Krabappel|Mrs Krabappel': 3,
+    'Comic Book Guy': 3, 'Otto Mann|Otto': 3, 'Groundskeeper Willie|Willie': 3, 'Lenny Leonard|Lenny': 3, 'Carl Carlson|Carl': 3, 'Patty Bouvier|Patty': 3,
+    'Selma Bouvier|Selma': 3, 'Dr Hibbert|Julius Hibbert': 3, 'Troy McClure': 4, 'Kent Brockman': 4, 'Martin Prince|Martin': 4, 'Hans Moleman': 4,
+    'Professor Frink|Frink': 4, 'Cletus': 4, 'Fat Tony': 4, 'Rod Flanders|Rod': 4, 'Todd Flanders|Todd': 4, 'Mayor Quimby|Quimby': 4, 'Dr Nick|Dr Nick Riviera': 4,
+    'Superintendent Chalmers|Chalmers': 4, 'Jimbo Jones|Jimbo': 4, 'Snake': 4, 'Disco Stu': 5, 'Gil': 5, 'Lionel Hutz': 5 } },
+  { pack: 'culture', q: 'Name a child or grandchild of King Charles III', people: true, a: {
+    'Prince William|William': 1, 'Prince Harry|Harry': 1, 'Prince George|George': 1, 'Princess Charlotte|Charlotte': 1, 'Prince Louis|Louis': 2,
+    'Prince Archie|Archie': 2, 'Princess Lilibet|Lilibet|Lili': 3 } },
+  { pack: 'culture', q: 'Name a London airport', a: {
+    'Heathrow': 1, 'Gatwick': 1, 'Stansted': 2, 'Luton': 2, 'London City|City Airport': 3, 'Southend': 4 } },
+  { pack: 'culture', q: 'Name a UK national newspaper', a: {
+    'The Sun|Sun': 1, 'Daily Mail|The Mail|Mail': 1, 'The Guardian|Guardian': 1, 'The Times|Times': 1, 'Daily Mirror|The Mirror|Mirror': 2,
+    'The Daily Telegraph|The Telegraph|Telegraph': 2, 'Metro': 2, 'Daily Express|The Express|Express': 3, 'Daily Star|The Star': 3, 'The Independent|Independent': 3,
+    'Financial Times|FT': 3, 'The i|i|i Paper': 4, 'The Observer|Observer': 4, 'The Sunday Times': 4, 'Morning Star': 5 } },
+  { pack: 'culture', q: 'Name a Hogwarts teacher from the Harry Potter books', people: true, a: {
+    'Albus Dumbledore|Dumbledore': 1, 'Severus Snape|Snape': 1, 'Minerva McGonagall|McGonagall': 1, 'Rubeus Hagrid|Hagrid': 1, 'Remus Lupin|Lupin': 2,
+    'Quirinus Quirrell|Quirrell': 2, 'Gilderoy Lockhart|Lockhart': 2, 'Alastor Moody|Mad-Eye Moody|Moody|Mad Eye Moody': 2, 'Horace Slughorn|Slughorn': 2,
+    'Dolores Umbridge|Umbridge': 2, 'Sybill Trelawney|Trelawney': 2, 'Filius Flitwick|Flitwick': 2, 'Pomona Sprout|Sprout': 3, 'Rolanda Hooch|Madam Hooch|Hooch': 3,
+    'Cuthbert Binns|Binns|Professor Binns': 4, 'Firenze': 4, 'Amycus Carrow|Alecto Carrow|Carrow': 4, 'Wilhelmina Grubbly-Plank|Grubbly-Plank': 5,
+    'Aurora Sinistra|Sinistra': 5, 'Septima Vector|Vector': 5, 'Charity Burbage|Burbage': 5 } },
+  { pack: 'culture', q: 'Name a fizzy drink brand', a: {
+    'Coca-Cola|Coke|Coca Cola': 1, 'Pepsi': 1, 'Fanta': 1, 'Sprite': 1, 'Dr Pepper': 2, 'Irn-Bru|Irn Bru': 2, '7Up|7 Up|Seven Up': 2, 'Tango': 2,
+    'Lucozade': 3, 'Vimto': 3, 'Mountain Dew': 3, 'Lilt': 4, 'Tizer': 4, 'Schweppes': 4, 'Rubicon': 4, 'Dandelion & Burdock|Dandelion and Burdock': 5, 'Um Bongo': 5 } },
+  { pack: 'culture', q: 'Name a social media app (past or present)', a: {
+    'Instagram': 1, 'TikTok': 1, 'Snapchat': 1, 'Facebook': 1, 'X|Twitter': 1, 'YouTube': 2, 'Threads': 3, 'BeReal': 3, 'Pinterest': 3, 'LinkedIn': 3, 'Reddit': 3,
+    'Bluesky': 4, 'Tumblr': 4, 'Discord': 3, 'Twitch': 3, 'Vine': 4, 'Myspace|MySpace': 4, 'Bebo': 5 } },
+  { pack: 'culture', q: 'Name a Doctor Who villain or monster', a: {
+    'Daleks|Dalek': 1, 'Cybermen|Cyberman': 1, 'The Master|Master|Missy': 2, 'Weeping Angels|Weeping Angel': 2, 'Davros': 3, 'Sontarans|Sontaran': 3,
+    'The Silence|Silence': 3, 'Zygons|Zygon': 4, 'Silurians|Silurian': 4, 'Slitheen': 4, 'Autons|Auton': 4, 'Ice Warriors|Ice Warrior': 5, 'The Rani|Rani': 5 } },
+  { pack: 'culture', q: 'Name an EastEnders character', people: true, a: {
+    'Phil Mitchell': 1, 'Dot Cotton': 1, 'Peggy Mitchell': 1, 'Ian Beale': 1, 'Kat Slater': 1, 'Den Watts|Dirty Den': 2, 'Pat Butcher': 2, 'Alfie Moon': 2,
+    'Grant Mitchell': 2, 'Sharon Watts|Sharon Mitchell': 2, 'Bianca Jackson|Bianca Butcher': 2, 'Mick Carter': 2, 'Ricky Butcher': 3, 'Max Branning': 3,
+    'Stacey Slater': 3, 'Linda Carter': 3, 'Shirley Carter': 3, 'Angie Watts': 3, 'Nick Cotton': 3, 'Pauline Fowler': 3, 'Roxy Mitchell': 3, 'Ronnie Mitchell': 3,
+    'Ben Mitchell': 3, 'Billy Mitchell': 3, 'Sonia Fowler|Sonia': 3, 'Martin Fowler': 3, 'Tanya Branning': 3, 'Jean Slater': 3, 'Janine Butcher': 3,
+    'Arthur Fowler': 4, 'Mark Fowler': 4, 'Lauren Branning': 4, 'Abi Branning': 4, 'Masood Ahmed': 4, 'Big Mo|Mo Harris': 4, 'Frank Butcher': 4 } },
 ];

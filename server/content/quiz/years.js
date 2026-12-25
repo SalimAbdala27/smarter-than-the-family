@@ -44,5 +44,8 @@ module.exports = {
     ["In which year did the Queen celebrate her Diamond Jubilee?", "2012", "2002", "2016", "2022"],
     ["In which year did Barack Obama first take office as US President?", "2009", "2008", "2010", "2012"],
     ["In which year did London first host the Olympic Games?", "1908", "1948", "1896", "1924"],
+    ["In which year did England's Lionesses first win the Euros?", "2022", "2019", "2021", "2023"],
+    ["In which year did the Channel Tunnel open?", "1994", "1989", "1999", "1991"],
+    ["In which year did Love Island first air on ITV2 as we know it?", "2015", "2012", "2017", "2019"],
   ],
 };

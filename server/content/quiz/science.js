@@ -54,5 +54,11 @@ module.exports = {
     ["Which planet is furthest from the Sun?", ["Neptune"]],
     ["What is the main gas found in the air we breathe out that plants absorb?", "Carbon dioxide", "Oxygen", "Helium", "Hydrogen"],
     ["What is the name of the force that slows things down when they rub together?", ["Friction"]],
+    ["Which part of a cell is called its powerhouse?", "Mitochondria", "Nucleus", "Ribosome", "Cell wall"],
+    ["Who came up with the theory of general relativity?", "Albert Einstein", "Isaac Newton", "Stephen Hawking", "Niels Bohr"],
+    ["Which organ makes insulin?", "Pancreas", "Liver", "Kidney", "Spleen"],
+    ["Which blood type is the universal donor?", "O negative", "AB positive", "A negative", "B positive"],
+    ["What is the study of earthquakes called?", "Seismology", "Geology", "Meteorology", "Volcanology"],
+    ["Which planet spins on its side?", "Uranus", "Neptune", "Saturn", "Venus"],
   ],
 };

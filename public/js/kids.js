@@ -58,6 +58,18 @@
     { name: 'Golden Yellow', recipe: { r: 1, y: 3 } },
     { name: 'Mint', recipe: { y: 1, b: 1, w: 2 } },
     { name: 'Berry', recipe: { r: 2, b: 1, k: 1 } },
+    { name: 'Bubblegum Pink', recipe: { r: 1, w: 3 } },
+    { name: 'Cream', recipe: { y: 1, w: 3 } },
+    { name: 'Coral', recipe: { r: 2, y: 1, w: 2 } },
+    { name: 'Lavender', recipe: { r: 1, b: 2, w: 3 } },
+    { name: 'Sea Green', recipe: { y: 1, b: 2, w: 1 } },
+    { name: 'Caramel', recipe: { r: 2, y: 2, b: 1, w: 1 } },
+    { name: 'Forest Green', recipe: { y: 1, b: 1, k: 1 } },
+    { name: 'Olive', recipe: { y: 2, b: 1, k: 1 } },
+    { name: 'Mustard', recipe: { r: 1, y: 3, k: 1 } },
+    { name: 'Dark Red', recipe: { r: 2, k: 1 } },
+    { name: 'Plum', recipe: { r: 2, b: 2, k: 1 } },
+    { name: 'Chocolate', recipe: { r: 1, y: 1, b: 1, k: 1 } },
   ].map((l) => ({ ...l, rgb: mix({ r: 0, y: 0, b: 0, w: 0, k: 0, ...l.recipe }) }));
 
   // For free mixing: name whatever they make.

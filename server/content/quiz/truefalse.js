@@ -63,5 +63,13 @@ module.exports = {
     ["The Republic of Ireland is part of the United Kingdom.", "False", "True"],
     ["Pineapples take around two years to grow.", "True", "False"],
     ["The Pacific is the smallest ocean on Earth.", "False", "True"],
+    ["The Eiffel Tower can grow about 15 cm taller in summer.", "True", "False"],
+    ["Bananas are berries, but strawberries are not.", "True", "False"],
+    ["You can see the Great Wall of China from space with the naked eye.", "False", "True"],
+    ["A day on Venus is longer than its year.", "True", "False"],
+    ["Scotland's national animal is the unicorn.", "True", "False"],
+    ["Honey found in ancient Egyptian tombs was still edible.", "True", "False"],
+    ["Bulls get angry at the colour red.", "False", "True"],
+    ["Sharks existed before trees.", "True", "False"],
   ],
 };

@@ -46,5 +46,11 @@ module.exports = {
     ["Which animal's home is called a sett?", "Badger", "Fox", "Otter", "Rabbit"],
     ["Which animal's home is called a drey?", "Squirrel", "Rabbit", "Beaver", "Mole"],
     ["Which British bird of prey is famous for hovering above motorway verges?", "Kestrel", "Buzzard", "Red kite", "Barn owl"],
+    ["Which mammal can truly fly?", "Bat", "Flying squirrel", "Sugar glider", "Flying lemur"],
+    ["Which fish can live for around 400 years, the longest of any animal with a backbone?", "Greenland shark", "Koi carp", "Sturgeon", "Basking shark"],
+    ["What is the biggest species of fish?", "Whale shark", "Great white shark", "Basking shark", "Blue marlin"],
+    ["Which big cat can't fully pull its claws in?", "Cheetah", "Lion", "Leopard", "Jaguar"],
+    ["What is a male duck called?", "Drake", "Cob", "Buck", "Tom"],
+    ["Which flower is worn for Remembrance in the UK?", "Poppy", "Rose", "Daffodil", "Lily"],
   ],
 };

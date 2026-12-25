@@ -155,10 +155,90 @@ module.exports = [
     title: 'The Lottery Win',
     text: `When {A} won the lottery, they leapt off the sofa and shouted "[an exclamation]!" First they bought a [an adjective] [a vehicle] and a gold-plated [an object]. Then they hired [a celebrity] to sing [a song] at a party in [a country]. {B} asked for a loan of [a number] pounds to start a business selling [a plural noun]. After a month of [a verb ending in -ing], {A} had spent the lot and went back to work at [a company] on Monday.`,
   },
+  // added Dec 2026
+  {
+    id: 'hen-do',
+    title: "The Hen Do",
+    text: "{A}'s hen do kicked off at [a time of day] in [a UK town], where the maid of honour handed out matching [an item of clothing] with \"[an exclamation]!\" printed on the back. The first activity was a [an adjective] class in [a hobby], led by a man called [a man's name] who would not stop [a verb ending in -ing]. By the evening everyone was drinking [a cocktail or drink] out of a [an object], and {B} had been sick in a [a container]. The night ended with [a number] of them doing karaoke to [a song] in a branch of [a restaurant chain].",
+  },
+  {
+    id: 'freshers',
+    title: "Freshers' Week",
+    text: "{A} arrived at the University of [a UK town] with nothing but a [an object], a crate of [a drink] and a poster of [a celebrity]. Their flatmate was a [an adjective] [a job] who kept [a plural noun] in the fridge. On the first night they went to a [a theme] fancy dress party dressed as [a famous person] and woke up [a number] miles away in a [a place]. By Friday {A} had joined the [a hobby] society and eaten [a food] for every single meal.",
+  },
+  {
+    id: 'airbnb',
+    title: "Airbnb Review: One Star",
+    text: "We booked this \"[an adjective] cottage\" in [a UK place] for {A}'s birthday. The photos showed a hot tub, but when we arrived it was a [a container] full of [a liquid]. The host, [a woman's name], lived in the [a room] and kept asking if we wanted [a food]. The beds were made of [a plural noun] and there were [a number] [an animal]s living in the shed. {B} found a [an object] under the sofa and we heard [a noise] all night. Would not recommend, unless you love [a verb ending in -ing].",
+  },
+  {
+    id: 'office-party',
+    title: "The Office Christmas Party",
+    text: "This year's office Christmas party was held at a [an adjective] [a place] next to the [a shop]. The boss, [a man's name], gave a speech about [a boring subject] that went on for [a number] minutes. Then {A} won Secret Santa with a [an object] covered in [a plural noun]. Someone spiked the punch with [a liquid], and by 9pm {B} was dancing to [a song] on the photocopier dressed as [a famous person]. On Monday, HR sent an email titled \"[an exclamation]\".",
+  },
+  {
+    id: 'first-date',
+    title: "The First Date",
+    text: "{A} met their date, [a name], outside [a restaurant chain] at exactly [a time of day]. They said they worked as a [a job] and their hobby was [a verb ending in -ing]. For a starter they shared a plate of [a plural noun], then [a name] ordered [a food] with extra [a sauce]. Halfway through, they showed {A} [a number] photos of their [an animal]. When the bill came, they shouted \"[an exclamation]!\" and ran out of the [a part of a building]. {A} has since blocked them on [an app].",
+  },
+  {
+    id: 'wedding-day',
+    title: "The Big Day",
+    text: "{A} and {B} got married in a [an adjective] barn just outside [a UK town]. The bride arrived on a [a vehicle] and the groom wore [an item of clothing] made of [a material]. The vicar was a [a job] called [a man's name] who sneezed every time someone said \"[a word]\". For the first dance they chose [a song], but the DJ played [a different song]. Dinner was [a food] with a side of [a plural noun], and the cake was shaped like [a famous person]. Uncle Steve has been banned from [a place] for life.",
+  },
+  {
+    id: 'moving-house',
+    title: "Moving Day",
+    text: "{A} hired a van from a man called [a man's name] who said it would only cost [a number] pounds. It was really a [an adjective] [a vehicle] with no [a car part]. The new flat in [a UK town] was above a [a shop] and smelled faintly of [a food]. The sofa wouldn't fit up the stairs, so {B} had to [a verb] it through the [a part of a building]. Then they found the previous owner had left [a number] [a plural noun] and a framed photo of [a celebrity] in the bathroom.",
+  },
+  {
+    id: 'wembley',
+    title: "Cup Final Day at Wembley",
+    text: "The lads left [a UK town] at [a time of day] in a [a colour] minibus driven by [a man's name]. By the time they reached Watford Gap services they'd eaten [a number] [a food]s and sung [a song] fourteen times. {A} had a ticket, but it was for [a different event]. Inside Wembley, a [an animal] got onto the pitch and the referee was [a celebrity]. In the 90th minute {B} shouted \"[an exclamation]!\" so loudly that a steward confiscated their [an object].",
+  },
+  {
+    id: 'reunion',
+    title: "The School Reunion",
+    text: "Ten years on, {A} turned up to the school reunion in a [an adjective] [an item of clothing]. The old school hall now smelled of [a food] and had been turned into a [a shop]. The class clown had become a [a job] in [a country], and the head teacher, [a teacher's name], was still [a verb ending in -ing] in the corner. {B} brought along their [a family member] and told everyone they were a millionaire from selling [a plural noun]. The night ended with a slow dance to [a song].",
+  },
+  {
+    id: 'black-friday',
+    title: "Black Friday",
+    text: "{A} queued outside [a shop] from [a time of day] wearing a [an item of clothing] and holding a flask of [a liquid]. When the doors opened, [a number] people charged in screaming \"[an exclamation]!\" {A} wrestled a [a job] for the last [an object], while {B} accidentally bought [a number] [a plural noun]. At the till it turned out everything was [an adjective], so they spent the rest of the day [a verb ending in -ing] in the car park.",
+  },
+  {
+    id: 'escape-room',
+    title: "The Escape Room",
+    text: "For {A}'s birthday the group booked an escape room in [a UK town] called \"[a scary place]\". The host, a [an adjective] teenager named [a name], said they had [a number] minutes to escape. The first clue was hidden inside a [an object] next to a stuffed [an animal]. {B} panicked and tried to [a verb] the door. They only solved the last puzzle by shouting \"[a word]\" at a picture of [a famous person]. They got out with [a number] seconds to spare and celebrated with [a food].",
+  },
 ];
 
 // Shown under the hint on phones, for anyone who's forgotten what an adjective is.
 module.exports.EXAMPLES = [
+  // added Dec 2026 (checked before the general ones below)
+  [/woman's name/, 'e.g. Sharon, Big Brenda'],
+  [/teacher's name/, 'e.g. Mr Jenkins, Miss Trunchbull'],
+  [/famous person/, 'e.g. Danny Dyer, King Charles'],
+  [/UK place/, 'e.g. Skegness, the Lake District'],
+  [/time of day/, 'e.g. 6am, half past midnight'],
+  [/hobby/, 'e.g. pottery, bird watching'],
+  [/container/, 'e.g. a bucket, a handbag'],
+  [/theme/, 'e.g. pirates, the 80s'],
+  [/\ba room\b/, 'e.g. the loft, the downstairs loo'],
+  [/noise/, 'e.g. a foghorn, slow clapping'],
+  [/shop/, 'e.g. Poundland, Greggs'],
+  [/boring subject/, 'e.g. spreadsheets, bin day'],
+  [/part of a building/, 'e.g. the window, the fire exit'],
+  [/\ban app\b/, 'e.g. Hinge, Duolingo'],
+  [/material/, 'e.g. tin foil, velvet'],
+  [/car part/, 'e.g. steering wheel, brakes'],
+  [/different event/, 'e.g. a Westlife concert, the panto'],
+  [/family member/, 'e.g. nan, second cousin'],
+  [/scary place/, 'e.g. The Crypt, Nan\'s Attic'],
+  [/\bshed\b/, 'e.g. a rake, a dusty paddling pool'],
+  [/^a place$/, 'e.g. a car park, a hot tub'],
+  [/^a word$/, 'e.g. moist, banana'],
+  [/^a noun$/, 'e.g. custard, traffic cone'],
   [/verb ending in -ing/, 'e.g. sobbing, twerking, gargling'],
   [/verb ending in -ed/, 'e.g. boiled, licked, arrested'],
   [/past-tense verb/, 'e.g. sprinted, vomited, moonwalked'],

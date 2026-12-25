@@ -54,5 +54,11 @@ module.exports = {
     ["What colour is Red Leicester cheese?", "Orange", "Red", "White", "Pale yellow"],
     ["Which vegetable is the main ingredient of borscht?", ["Beetroot", "Beet", "Beets"]],
     ["What is the main ingredient of a bhaji?", "Onion", "Potato", "Spinach", "Cauliflower"],
+    ["Halloumi cheese traditionally comes from where?", "Cyprus", "Greece", "Turkey", "Lebanon"],
+    ["Jollof rice is a favourite in which part of the world?", "West Africa", "South America", "Southeast Asia", "Eastern Europe"],
+    ["Basil, pine nuts, garlic, parmesan and olive oil make which sauce?", "Pesto", "Salsa verde", "Chimichurri", "Romesco"],
+    ["Which Indian dish is spinach with cubes of paneer cheese?", "Saag paneer", "Paneer tikka", "Mattar paneer", "Shahi paneer"],
+    ["What is a \"chippy tea\" in the north of England?", "Fish and chips for dinner", "A cup of tea with chips", "A tea bag in chip fat", "Chips at breakfast"],
+    ["Which country is the home of the croissant's ancestor, the kipferl?", "Austria", "France", "Belgium", "Switzerland"],
   ],
 };

@@ -143,4 +143,45 @@ module.exports = [
     'Michael Carrick': 4, 'Antonio Valencia': 4 } },
   { pack: 'football', q: 'Name a Chelsea club captain since 2000', people: true, a: {
     'John Terry|JT': 1, 'César Azpilicueta|Cesar Azpilicueta|Azpi': 2, 'Reece James': 2, 'Gary Cahill': 3, 'Marcel Desailly': 4, 'Dennis Wise': 5 } },
+  // ---------------------------------------------------------------- added Dec 2026
+  { pack: 'football', q: 'Name a club Pep Guardiola has managed', a: {
+    'Manchester City|Man City|City': 1, 'Barcelona|Barca': 1, 'Bayern Munich|Bayern': 2, 'Barcelona B|Barca B': 5 } },
+  { pack: 'football', q: 'Name a club Sir Alex Ferguson managed', a: {
+    'Manchester United|Man United|Man Utd|United': 1, 'Aberdeen': 2, 'St Mirren': 4, 'East Stirlingshire': 5 } },
+  { pack: 'football', q: 'Name a club Harry Redknapp managed', a: {
+    'Tottenham Hotspur|Tottenham|Spurs': 1, 'Portsmouth|Pompey': 1, 'West Ham United|West Ham': 2, 'Queens Park Rangers|QPR': 2,
+    'Southampton': 3, 'AFC Bournemouth|Bournemouth': 3, 'Birmingham City|Birmingham': 4 } },
+  { pack: 'football', q: 'Name a club Thomas Tuchel has managed', a: {
+    'Chelsea': 1, 'Paris Saint-Germain|PSG|Paris': 1, 'Bayern Munich|Bayern': 2, 'Borussia Dortmund|Dortmund|BVB': 2, 'Mainz|Mainz 05|FSV Mainz': 3 } },
+  { pack: 'football', q: 'Name a club Peter Crouch played for (loans count)', a: {
+    'Liverpool': 1, 'Stoke City|Stoke': 1, 'Tottenham Hotspur|Tottenham|Spurs': 2, 'Portsmouth|Pompey': 2, 'Aston Villa|Villa': 3, 'Southampton': 3,
+    'Queens Park Rangers|QPR': 3, 'Burnley': 4, 'Norwich City|Norwich': 4, 'Dulwich Hamlet': 5, 'IFK Hässleholm|Hassleholm|IFK Hassleholm': 5 } },
+  { pack: 'football', q: 'Name a club Jamie Vardy has played for', a: {
+    'Leicester City|Leicester': 1, 'Fleetwood Town|Fleetwood': 2, 'FC Halifax Town|Halifax Town|Halifax': 3, 'Cremonese|US Cremonese': 3, 'Stocksbridge Park Steels|Stocksbridge': 4 } },
+  { pack: 'football', q: 'Name a country that has won the Africa Cup of Nations since 2000', a: {
+    'Egypt': 1, 'Ivory Coast|Côte d\'Ivoire|Cote d\'Ivoire': 1, 'Senegal': 1, 'Cameroon': 2, 'Nigeria': 2, 'Algeria': 2, 'Zambia': 3, 'Tunisia': 3 } },
+  { pack: 'football', q: "Name a club that has won the Women's Champions League (or Women's UEFA Cup)", a: {
+    'Barcelona|Barca': 1, 'Lyon|Olympique Lyonnais|OL Lyonnes': 1, 'Arsenal': 1, 'Wolfsburg|VfL Wolfsburg': 2, 'Frankfurt|1. FFC Frankfurt|Eintracht Frankfurt|FFC Frankfurt': 3,
+    'Turbine Potsdam|Potsdam': 4, 'Umeå IK|Umea|Umeå': 4, 'Duisburg|FCR Duisburg|FCR 2001 Duisburg': 5 } },
+  { pack: 'football', q: 'Name a club Robbie Keane played for (loans count)', a: {
+    'Tottenham Hotspur|Tottenham|Spurs': 1, 'Liverpool': 2, 'LA Galaxy|Los Angeles Galaxy|Galaxy': 2, 'Leeds United|Leeds': 2, 'Celtic': 3,
+    'West Ham United|West Ham': 3, 'Aston Villa|Villa': 3, 'Inter Milan|Inter|Internazionale': 3, 'Coventry City|Coventry': 3,
+    'Wolverhampton Wanderers|Wolves': 3, 'ATK|Atlético de Kolkata|ATK Kolkata': 5 } },
+  { pack: 'football', q: 'Name a club in the 2025/26 Scottish Premiership', a: {
+    'Celtic': 1, 'Rangers': 1, 'Aberdeen': 1, 'Heart of Midlothian|Hearts': 1, 'Hibernian|Hibs': 2, 'Dundee United': 2, 'Dundee': 2,
+    'Motherwell': 2, 'Kilmarnock|Killie': 2, 'St Mirren': 3, 'Livingston|Livi': 3, 'Falkirk': 4 } },
+  { pack: 'football', q: 'Name a London club that has won the FA Cup', a: {
+    'Arsenal': 1, 'Chelsea': 1, 'Tottenham Hotspur|Tottenham|Spurs': 1, 'West Ham United|West Ham': 2, 'Crystal Palace|Palace': 2,
+    'Wimbledon|Wimbledon FC|AFC Wimbledon': 3, 'Charlton Athletic|Charlton': 4, 'Wanderers|Wanderers FC': 5, 'Old Etonians': 5 } },
+  { pack: 'football', q: 'Name a club Nicolas Anelka played for (loans count)', a: {
+    'Arsenal': 1, 'Chelsea': 1, 'Real Madrid': 2, 'Liverpool': 2, 'Manchester City|Man City': 2, 'Paris Saint-Germain|PSG': 2, 'Bolton Wanderers|Bolton': 2,
+    'Fenerbahçe|Fenerbahce': 3, 'Juventus|Juve': 3, 'West Bromwich Albion|West Brom|WBA': 3, 'Shanghai Shenhua': 4, 'Mumbai City': 5 } },
+  { pack: 'football', q: 'Name a club Carlos Tevez played for', a: {
+    'Manchester United|Man United|Man Utd': 1, 'Manchester City|Man City': 1, 'West Ham United|West Ham': 1, 'Juventus|Juve': 2,
+    'Boca Juniors|Boca': 2, 'Corinthians': 3, 'Shanghai Shenhua': 4 } },
+  { pack: 'football', q: 'Name a club David Beckham played for (loans count)', a: {
+    'Manchester United|Man United|Man Utd': 1, 'Real Madrid': 1, 'LA Galaxy|Los Angeles Galaxy|Galaxy': 1, 'AC Milan|Milan': 2,
+    'Paris Saint-Germain|PSG': 2, 'Preston North End|Preston': 4 } },
+  { pack: 'football', q: 'Name a club Sergio Agüero played for', a: {
+    'Manchester City|Man City|City': 1, 'Atlético Madrid|Atletico Madrid|Atletico|Atleti': 2, 'Barcelona|Barca': 2, 'Independiente': 4 } },
 ];

@@ -60,5 +60,10 @@ module.exports = {
     ["What is the opposite of up?", ["Down"]],
     ["Which animal is famous for its black and white stripes?", ["Zebra", "A zebra"]],
     ["Which animal does a tadpole grow into?", ["Frog", "A frog", "Toad"]],
+    ["What do caterpillars turn into?", "Butterflies", "Bees", "Spiders", "Birds"],
+    ["Which fruit is yellow and curved?", "Banana", "Apple", "Grape", "Cherry"],
+    ["Which season comes after winter?", "Spring", "Summer", "Autumn", "Winter again"],
+    ["Which day comes after Friday?", "Saturday", "Thursday", "Sunday", "Monday"],
+    ["Which animal hops and carries its baby in a pouch?", "Kangaroo", "Rabbit", "Frog", "Koala"],
   ],
 };

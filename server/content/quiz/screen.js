@@ -56,5 +56,13 @@ module.exports = {
     ["In The Lord of the Rings, which hobbit carries the One Ring to Mordor?", ["Frodo", "Frodo Baggins"]],
     ["Which Netflix drama tells the story of the British royal family?", ["The Crown", "Crown"]],
     ["What is the name of Shrek's talkative donkey friend?", ["Donkey"]],
+    ["Who played Barbie in the 2023 film?", "Margot Robbie", "Emma Stone", "Florence Pugh", "Anya Taylor-Joy"],
+    ["Which film won Best Picture at the 2024 Oscars?", "Oppenheimer", "Barbie", "Poor Things", "Killers of the Flower Moon"],
+    ["Who voices Shrek?", "Mike Myers", "Eddie Murphy", "Jim Carrey", "Adam Sandler"],
+    ["Which TV drama follows the Roy family and their media empire?", "Succession", "Billions", "Yellowstone", "The Crown"],
+    ["Which Netflix show is about deadly versions of children's games in South Korea?", "Squid Game", "Alice in Borderland", "Sweet Home", "Kingdom"],
+    ["Who directed Oppenheimer?", "Christopher Nolan", "Steven Spielberg", "Denis Villeneuve", "Ridley Scott"],
+    ["Which channel first showed The Great British Bake Off?", "BBC Two", "Channel 4", "ITV", "BBC One"],
+    ["What is the name of the pub in Only Fools and Horses?", "The Nag's Head", "The Queen Vic", "The Rovers Return", "The Woolpack"],
   ],
 };

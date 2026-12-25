@@ -15,6 +15,13 @@ const POOL = [
   'Something in a supermarket', 'Cartoon character', 'Musical instrument', 'Something in a bathroom',
   'Footballer', 'Hobby', 'Dessert', 'Insect or bug', 'Something cold', 'Something you can throw',
   'Excuse for being late', 'Place on holiday', 'Thing in a school', 'Takeaway food',
+  // added Dec 2026
+  'Song title', 'Rapper', 'Reality TV star', 'Video game', 'App', 'Shop on the high street', 'London Tube station',
+  'Celebrity couple', 'Disney character', 'Superhero or villain', 'Pizza topping', 'Sweet or chocolate bar', 'Crisp flavour',
+  'Breakfast food', 'Something in a fridge', 'Something in a handbag', 'Something at the beach', 'Something at Christmas',
+  'Something that smells', 'Something that is round', 'Something you plug in', 'Something sticky', 'Pet name',
+  'Thing you shout', 'Something at a festival', 'Bad first-date move', 'Reason to cancel plans', 'Word your nan says',
+  'River', 'Capital city', 'Premier League player', 'Dog breed', 'Cocktail', 'Fictional place',
 ];
 const LETTERS = 'ABCDEFGHIJKLMNOPRSTW'.split(''); // no Q, U, V, X, Y, Z: too cruel
 const WRITE_MS = 120000;
