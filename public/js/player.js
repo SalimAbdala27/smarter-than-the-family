@@ -656,7 +656,7 @@
         <label><span>${esc(c)}</span><input class="field" data-key="stb${g.round}-${i}" data-ci="${i}" maxlength="40" autocomplete="off" autocorrect="off" spellcheck="false" value="${esc(g.mine[i] || '')}" placeholder="${esc(g.letter)}…"></label>`).join('')}
       </div>
       ${stopping ? '' : `<button class="btn block pink stb-stop" id="stopBus" ${g.canStop ? '' : 'disabled'}>🚌 STOP THE BUS!</button>
-      <p class="dim center" style="font-size:.8em">Fill every box with the right letter to stop the bus (+10 bonus)</p>`}`;
+      <p class="dim center" style="font-size:.8em" id="stopHint">Fill ${g.needToStop || g.categories.length} of the ${g.categories.length} boxes to stop the bus (+10 bonus)</p>`}`;
   }
 
   function meCard(m, mood, html) {
@@ -712,7 +712,7 @@
       quizBtn.onclick = go;
       input.onkeydown = (e) => { if (e.key === 'Enter') go(); };
     }
-    // Stop the Bus: save answers as they type, light up STOP when every box starts with the letter.
+    // Stop the Bus: save answers as they type, light up STOP once enough boxes (6 of 8) have a proper answer.
     const stbInputs = main.querySelectorAll('input[data-ci]');
     if (stbInputs.length) {
       const timers = {};
@@ -720,7 +720,11 @@
       const letterOk = (v) => window.CW.firstLetter(v) === g.letter && v.replace(/^(the|a|an)\s+/i, '').replace(/[^a-z0-9]/gi, '').length >= 2;
       const refreshStop = () => {
         const btn = $('#stopBus');
-        if (btn) btn.disabled = ![...stbInputs].every((x) => letterOk(x.value));
+        const need = g.needToStop || stbInputs.length;
+        const done = [...stbInputs].filter((x) => letterOk(x.value)).length;
+        if (btn) btn.disabled = done < need;
+        const hint = $('#stopHint');
+        if (hint) hint.textContent = done >= need ? `Ready! ${done} of ${stbInputs.length} filled: stop the bus for +10` : `${done} of ${stbInputs.length} filled. Fill ${need - done} more to stop the bus (+10 bonus)`;
         stbInputs.forEach((x) => x.classList.toggle('bad', !!x.value.trim() && !letterOk(x.value)));
       };
       const sendFill = (el) => { clearTimeout(timers[el.dataset.ci]); send('fill', { ci: Number(el.dataset.ci), value: el.value }); };

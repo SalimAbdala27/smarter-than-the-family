@@ -38,7 +38,8 @@ function act(b) {
   if (g.id === 'stopthebus' && g.screen === 'write') {
     // ALI and BEX write the same word (BEX as a plural) so it must count as shared; CHAZ writes only the letter.
     const val = (i) => (b.name === 'CHAZ' ? g.letter : b.name === 'BEX' ? `${g.letter}ob${'abcdefgh'[i]}s` : b.name === 'ALI' ? `${g.letter}ob${'abcdefgh'[i]}` : `${g.letter}${pick(['ella', 'onkey', 'ranada', 'ottle'])}`);
-    g.categories.forEach((c, i) => once(`sb${g.round}${i}`, () => send('fill', { ci: i, value: val(i) })));
+    // ALI fills only 6 of 8 (75%), which must be enough to stop the bus.
+    g.categories.forEach((c, i) => { if (!(b.name === 'ALI' && i >= 6)) once(`sb${g.round}${i}`, () => send('fill', { ci: i, value: val(i) })); });
     if (b.name === 'ALI' && g.canStop) once(`stop${g.round}`, () => setTimeout(() => send('stop'), 700));
   }
   if (g.id === 'imposter') {
@@ -186,9 +187,14 @@ async function playGame(host, bots, gameId, options) {
   if (rv.length !== 8) throw new Error(`review should show all 8 categories at once, got ${rv.length}`);
   const by = (n) => rv.map((c) => c.results.find((x) => x.name === n));
   if (!by('CHAZ').every((x) => x.status === 'too-short' && x.points === 0)) { console.log(JSON.stringify(by('CHAZ'))); throw new Error('one-letter answers should score nothing'); }
-  if (!by('ALI').every((x) => x.shared) || !by('BEX').every((x) => x.shared)) { console.log(JSON.stringify(rv.map((c) => c.results.map((x) => [x.name, x.text, x.status, x.shared])))); throw new Error('Bob and Bobs should count as the same answer'); }
+  if (!r.seen.has('stopping')) throw new Error('ALI filled 6 of 8 and should have been able to stop the bus');
+  { const S = require('../server/games/stopthebus.js'); const C = S.StopTheBus || S.default || S;
+    const fake = (n) => ({ answers: { a: Array.from({ length: 8 }, (_, i) => (i < n ? 'Bob' : '')) }, categories: Array(8).fill('x'), letter: 'B', get needToStop() { return Object.getOwnPropertyDescriptor(C.prototype, 'needToStop').get.call(this); }, filledCount: C.prototype.filledCount });
+    if (C.prototype.canStop.call(fake(5), 'a')) throw new Error('5 of 8 should not be enough to stop');
+    if (!C.prototype.canStop.call(fake(6), 'a')) throw new Error('6 of 8 should be enough to stop'); }
+  if (!by('ALI').slice(0, 6).every((x) => x.shared) || !by('BEX').slice(0, 6).every((x) => x.shared)) { console.log(JSON.stringify(rv.map((c) => c.results.map((x) => [x.name, x.text, x.status, x.shared])))); throw new Error('Bob and Bobs should count as the same answer'); }
   if (r.st.game.scores.find((x) => x.name === 'CHAZ').score !== 0) throw new Error('CHAZ should have 0');
-  console.log('    one-letter answers score 0 ✓, plurals count as shared ✓');
+  console.log('    one-letter answers score 0 ✓, plurals count as shared ✓, 6 of 8 stops the bus (5 doesn\'t) ✓');
 
   await emit(host, 'host:action', { type: 'lobby' });
   r = await playGame(host, bots, 'imposter', { rounds: 3, passes: 2 });

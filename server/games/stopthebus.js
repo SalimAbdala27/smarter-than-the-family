@@ -44,6 +44,7 @@ const PER_ROUND = 8;
 
 const firstLetter = (s) => norm(s).replace(/^(the|a|an) /, '').charAt(0).toUpperCase();
 // A real answer needs at least two letters: "B" on its own doesn't count.
+const STOP_SHARE = 0.75;
 const longEnough = (s) => norm(s).replace(/^(the|a|an) /, '').replace(/ /g, '').length >= 2;
 // For spotting shared answers: no spaces, no plural endings.
 const singular = (w) => {
@@ -89,10 +90,15 @@ class StopTheBus extends BaseGame {
     this.timer(WRITE_MS, () => this.startReview());
   }
 
-  filledAll(pid) {
+  // You can stop the bus once 75% of the boxes (6 of 8) have a proper answer.
+  get needToStop() { return Math.ceil(this.categories.length * STOP_SHARE); }
+
+  filledCount(pid) {
     const a = this.answers[pid] || [];
-    return this.categories.every((_, i) => a[i] && firstLetter(a[i]) === this.letter && longEnough(a[i]));
+    return this.categories.filter((_, i) => a[i] && firstLetter(a[i]) === this.letter && longEnough(a[i])).length;
   }
+
+  canStop(pid) { return this.filledCount(pid) >= this.needToStop; }
 
   // Every category on one screen, so a round's review takes one pass instead of eight.
   startReview() {
@@ -152,7 +158,7 @@ class StopTheBus extends BaseGame {
       if (!(i >= 0 && i < this.categories.length)) return;
       if (!this.answers[p.id]) this.answers[p.id] = this.categories.map(() => '');
       this.answers[p.id][i] = clean(d.value, 40);
-    } else if (type === 'stop' && this.screen === 'write' && this.filledAll(p.id)) {
+    } else if (type === 'stop' && this.screen === 'write' && this.canStop(p.id)) {
       this.stoppedBy = p.id;
       this.stat(p.id, 'busStops');
       this.screen = 'stopping';
@@ -194,7 +200,8 @@ class StopTheBus extends BaseGame {
     const v = { ...this.common(), round: this.round, rounds: this.rounds, letter: this.letter, categories: this.categories };
     if (this.screen === 'write' || this.screen === 'stopping') {
       v.mine = this.answers[p.id] || [];
-      v.canStop = this.screen === 'write' && this.filledAll(p.id);
+      v.canStop = this.screen === 'write' && this.canStop(p.id);
+      v.needToStop = this.needToStop;
       v.stoppedBy = this.pub(this.player(this.stoppedBy));
     }
     if (this.screen === 'review') {
