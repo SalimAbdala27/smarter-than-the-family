@@ -2,10 +2,11 @@
 // Stop the Bus (a.k.a. Name, Place, Animal, Thing).
 // A random letter; everyone fills in one answer per category starting with it.
 // First to fill every box can STOP THE BUS: everyone else gets 5 seconds.
-// Then each category is reviewed on the TV and players can 👎 dodgy answers.
-// Scoring: unique valid answer 10, shared answer 5, blank / wrong letter / vetoed 0.
+// Then every category is reviewed together on one screen and players can 👎 dodgy answers.
+// Scoring: unique valid answer 10, shared answer 5, blank / one letter / wrong letter / vetoed 0.
+// "Shared" ignores plurals and small typos, so Dogs and dog (or Mancheter and Manchester) count as the same answer.
 const { BaseGame, shuffle, clean } = require('./base');
-const { norm } = require('../answers');
+const { norm, lev } = require('../answers');
 
 const CLASSIC = ["Boy's name", "Girl's name", 'Animal', 'Country', 'City or town', 'Food', 'Drink', 'Famous person'];
 const POOL = [
@@ -23,14 +24,37 @@ const POOL = [
   'Thing you shout', 'Something at a festival', 'Bad first-date move', 'Reason to cancel plans', 'Word your nan says',
   'River', 'Capital city', 'Premier League player', 'Dog breed', 'Cocktail', 'Fictional place',
 ];
-const LETTERS = 'ABCDEFGHIJKLMNOPRSTW'.split(''); // no Q, U, V, X, Y, Z: too cruel
+// No Q, U, V, X, Y or Z (too cruel). Easy letters come up more often than awkward ones.
+const LETTER_WEIGHTS = { S: 4, B: 4, C: 4, M: 4, P: 4, T: 4, A: 3, D: 3, G: 3, H: 3, L: 3, R: 3, F: 3, E: 2, N: 2, W: 2, K: 2, I: 2, O: 2, J: 1 };
+const LETTERS = Object.keys(LETTER_WEIGHTS);
+function pickLetter(avoid) {
+  const pool = LETTERS.filter((l) => !avoid.has(l));
+  const list = pool.length ? pool : LETTERS;
+  let r = Math.random() * list.reduce((n, l) => n + LETTER_WEIGHTS[l], 0);
+  for (const l of list) { r -= LETTER_WEIGHTS[l]; if (r <= 0) return l; }
+  return list[0];
+}
 const WRITE_MS = 120000;
 const STOP_MS = 6000;
-const REVIEW_MS = 15000;
+const REVIEW_BASE_MS = 20000; // the review screen gets more time with more players
+const REVIEW_PER_PLAYER_MS = 3000;
+const REVIEW_MAX_MS = 45000;
 const SCORES_MS = 9000;
 const PER_ROUND = 8;
 
 const firstLetter = (s) => norm(s).replace(/^(the|a|an) /, '').charAt(0).toUpperCase();
+// A real answer needs at least two letters: "B" on its own doesn't count.
+const longEnough = (s) => norm(s).replace(/^(the|a|an) /, '').replace(/ /g, '').length >= 2;
+// For spotting shared answers: no spaces, no plural endings.
+const singular = (w) => {
+  if (w.length <= 3) return w;
+  if (/ies$/.test(w)) return `${w.slice(0, -3)}y`; // berries → berry
+  if (/(s|x|z|ch|sh)es$/.test(w)) return w.slice(0, -2); // boxes → box, buses → bus
+  if (/[^s]s$/.test(w)) return w.slice(0, -1); // dogs → dog, grapes → grape (not glass)
+  return w;
+};
+const keyOf = (s) => norm(s).replace(/^(the|a|an) /, '').split(' ').map(singular).join('');
+const sameAnswer = (a, b) => a === b || (Math.min(a.length, b.length) >= 5 && lev(a, b) <= (Math.min(a.length, b.length) >= 9 ? 2 : 1));
 
 class StopTheBus extends BaseGame {
   static meta = {
@@ -53,8 +77,7 @@ class StopTheBus extends BaseGame {
   nextRound() {
     this.round += 1;
     if (this.round > this.rounds) { this.clearTimer(); this.screen = 'over'; return; }
-    const fresh = LETTERS.filter((l) => !this.used.has(l));
-    this.letter = shuffle(fresh.length ? fresh : LETTERS)[0];
+    this.letter = pickLetter(this.used);
     this.used.add(this.letter);
     this.categories = this.mode === 'classic' ? CLASSIC.slice() : shuffle(POOL).slice(0, PER_ROUND);
     this.answers = {}; // pid → [strings]
@@ -68,21 +91,14 @@ class StopTheBus extends BaseGame {
 
   filledAll(pid) {
     const a = this.answers[pid] || [];
-    return this.categories.every((_, i) => a[i] && firstLetter(a[i]) === this.letter);
+    return this.categories.every((_, i) => a[i] && firstLetter(a[i]) === this.letter && longEnough(a[i]));
   }
 
+  // Every category on one screen, so a round's review takes one pass instead of eight.
   startReview() {
     this.clearTimer();
-    this.ci = -1;
-    this.nextCategory();
-  }
-
-  nextCategory() {
-    this.ci += 1;
-    if (this.ci >= this.categories.length) return this.scoreRound();
     this.screen = 'review';
-    this.timer(REVIEW_MS, () => this.nextCategory());
-    return undefined;
+    this.timer(Math.min(REVIEW_MAX_MS, REVIEW_BASE_MS + REVIEW_PER_PLAYER_MS * this.players.length), () => this.scoreRound());
   }
 
   // Validity for one answer: right letter and not vetoed by more than half of the other players.
@@ -90,6 +106,7 @@ class StopTheBus extends BaseGame {
     const text = (this.answers[pid] || [])[ci] || '';
     if (!text) return 'blank';
     if (firstLetter(text) !== this.letter) return 'wrong-letter';
+    if (!longEnough(text)) return 'too-short';
     const v = this.vetoes[`${ci}:${pid}`];
     const others = this.players.filter((p) => p.connected && p.id !== pid).length;
     if (v && v.size > 0 && v.size * 2 > others) return 'vetoed';
@@ -98,12 +115,19 @@ class StopTheBus extends BaseGame {
 
   categoryResults(ci) {
     const valid = this.players.filter((p) => this.status(ci, p.id) === 'ok');
-    const counts = {};
-    valid.forEach((p) => { const k = norm(this.answers[p.id][ci]); counts[k] = (counts[k] || 0) + 1; });
+    // Group answers that are really the same (plurals, small typos).
+    const groups = [];
+    const groupOf = {};
+    valid.forEach((p) => {
+      const k = keyOf(this.answers[p.id][ci]);
+      let g = groups.find((x) => sameAnswer(x.key, k));
+      if (!g) { g = { key: k, n: 0 }; groups.push(g); }
+      g.n += 1; groupOf[p.id] = g;
+    });
     return this.players.map((p) => {
       const st = this.status(ci, p.id);
       const text = (this.answers[p.id] || [])[ci] || '';
-      const shared = st === 'ok' && counts[norm(text)] > 1;
+      const shared = st === 'ok' && groupOf[p.id].n > 1;
       return { ...this.pub(p), text, status: st, shared, points: st === 'ok' ? (shared ? 5 : 10) : 0, vetoes: (this.vetoes[`${ci}:${p.id}`] || new Set()).size };
     });
   }
@@ -134,8 +158,9 @@ class StopTheBus extends BaseGame {
       this.screen = 'stopping';
       this.timer(STOP_MS, () => this.startReview());
     } else if (type === 'veto' && this.screen === 'review') {
-      if (d.pid === p.id || !this.player(d.pid)) return;
-      const k = `${this.ci}:${d.pid}`;
+      const ci = Number(d.ci);
+      if (d.pid === p.id || !this.player(d.pid) || !(ci >= 0 && ci < this.categories.length)) return;
+      const k = `${ci}:${d.pid}`;
       const set = this.vetoes[k] || (this.vetoes[k] = new Set());
       if (set.has(p.id)) set.delete(p.id); else set.add(p.id);
     }
@@ -147,7 +172,7 @@ class StopTheBus extends BaseGame {
       this.screen = 'stopping';
       this.timer(STOP_MS, () => this.startReview());
     } else if (this.screen === 'stopping') this.startReview();
-    else if (this.screen === 'review') this.nextCategory();
+    else if (this.screen === 'review') this.scoreRound();
     else if (this.screen === 'roundScores') this.nextRound();
   }
 
@@ -157,7 +182,7 @@ class StopTheBus extends BaseGame {
       v.progress = this.players.map((p) => ({ ...this.pub(p), done: (this.answers[p.id] || []).filter((a, i) => a && firstLetter(a) === this.letter && i < this.categories.length).length, total: this.categories.length }));
       v.stoppedBy = this.pub(this.player(this.stoppedBy));
     }
-    if (this.screen === 'review') { v.ci = this.ci; v.results = this.categoryResults(this.ci); }
+    if (this.screen === 'review') v.review = this.categories.map((c, ci) => ({ ci, category: c, results: this.categoryResults(ci) }));
     if (this.screen === 'roundScores') {
       v.roundPoints = this.players.map((p) => ({ ...this.pub(p), points: this.roundPoints[p.id] || 0, stopped: p.id === this.stoppedBy })).sort((a, b) => b.points - a.points);
     }
@@ -173,8 +198,7 @@ class StopTheBus extends BaseGame {
       v.stoppedBy = this.pub(this.player(this.stoppedBy));
     }
     if (this.screen === 'review') {
-      v.ci = this.ci;
-      v.results = this.categoryResults(this.ci).map((r) => ({ ...r, myVeto: !!(this.vetoes[`${this.ci}:${r.id}`] && this.vetoes[`${this.ci}:${r.id}`].has(p.id)) }));
+      v.review = this.categories.map((c, ci) => ({ ci, category: c, results: this.categoryResults(ci).map((r) => ({ ...r, myVeto: !!(this.vetoes[`${ci}:${r.id}`] && this.vetoes[`${ci}:${r.id}`].has(p.id)) })) }));
     }
     if (this.screen === 'roundScores') v.myPoints = this.roundPoints[p.id] || 0;
     if (['roundScores', 'over'].includes(this.screen)) v.scores = this.scoreboard();

@@ -188,9 +188,28 @@ class Room {
     this.history[gameId] = this.history[gameId] || new Set();
     this.game = new Game(this, options, this.history[gameId]);
     this.lastGameId = gameId;
-    Promise.resolve(this.game.start()).catch((e) => { console.error('[game start]', e); this.endGame(); });
+    Promise.resolve(this.game.start()).then(() => this.sendHistory()).catch((e) => { console.error('[game start]', e); this.endGame(); });
     this.update();
     return { ok: true };
+  }
+
+  // The TV keeps a list of what's been played on earlier nights and hands it back when it opens a room.
+  importHistory(h) {
+    if (!h || typeof h !== 'object') return;
+    for (const [gid, ids] of Object.entries(h)) {
+      if (!/^[a-z]{2,20}$/.test(gid) || !Array.isArray(ids)) continue;
+      const set = this.history[gid] || (this.history[gid] = new Set());
+      ids.slice(-4000).forEach((id) => { if (typeof id === 'string' && id.length < 120) set.add(id); });
+    }
+  }
+
+  exportHistory() {
+    return Object.fromEntries(Object.entries(this.history).map(([gid, set]) => [gid, [...set].slice(-4000)]));
+  }
+
+  sendHistory() {
+    const h = this.exportHistory();
+    for (const sid of this.hostSockets) this.io.to(sid).emit('history', h);
   }
 
   endGame() {

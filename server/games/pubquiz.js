@@ -1,5 +1,5 @@
 'use strict';
-const { BaseGame, shuffle, pickFresh, clean } = require('./base');
+const { BaseGame, shuffle, pickFresh, clean, contentId } = require('./base');
 const quizBank = require('../content/quiz');
 const { isCorrect } = require('../answers');
 const ai = require('../ai');
@@ -39,6 +39,7 @@ class PubQuiz extends BaseGame {
   async start() {
     const o = this.options;
     const count = [10, 15, 20, 30].includes(Number(o.count)) ? Number(o.count) : 15;
+    this.difficulty = ['family', 'hard'].includes(o.difficulty) ? o.difficulty : 'mixed';
     const allCats = quizBank.categories().map((c) => c.id);
     const wantPhotos = Array.isArray(o.categories) && o.categories.includes('ourphotos');
     const cats = (Array.isArray(o.categories) ? o.categories : []).filter((c) => allCats.includes(c));
@@ -83,16 +84,37 @@ class PubQuiz extends BaseGame {
     }
 
     if (picked.length < count && catIds.length) {
-      // Spread questions across the chosen categories rather than letting the biggest one dominate.
-      const pool = bankFor(catIds).filter((q) => !picked.some((p) => p.q === q.q));
+      // Deal questions out genre by genre, round-robin, so every genre gets a fair share.
+      // Difficulty: Family leans on Easy Peasy and multiple choice; Hard drops Easy Peasy and leans on typed answers.
+      const diff = this.difficulty;
+      let ids = catIds;
+      if (diff === 'hard' && ids.length > 1) ids = ids.filter((c) => c !== 'easy');
+      const pool = bankFor(ids).filter((q) => !picked.some((p) => p.q === q.q))
+        .filter((q) => diff !== 'family' || q.kind === 'choice' || q.cat === 'emoji' || q.cat === 'easy');
       const byCat = {};
       pool.forEach((q) => { (byCat[q.cat] = byCat[q.cat] || []).push(q); });
-      const cs = shuffle(Object.keys(byCat));
+      const prefer = (list) => list;
+      const queue = {};
+      for (const c of Object.keys(byCat)) {
+        const fresh = byCat[c].filter((q) => !this.seen.has(this.idOf(q)));
+        const old = byCat[c].filter((q) => this.seen.has(this.idOf(q)));
+        queue[c] = [...prefer(shuffle(fresh)), ...shuffle(old)]; // unseen first; seen ones only if a genre runs dry
+      }
+      let order = shuffle(Object.keys(byCat));
+      if (diff === 'family' && byCat.easy && !cats.length) order = ['easy', ...order.filter((c) => c !== 'easy'), 'easy'];
       const need = count - picked.length;
-      const per = Math.max(1, Math.ceil(need / Math.max(1, cs.length)));
-      let fill = [];
-      for (const c of cs) fill = fill.concat(pickFresh(byCat[c], Math.min(per, byCat[c].length), this.seen));
-      picked = picked.concat(shuffle(fill).slice(0, need));
+      const fill = [];
+      const taken = new Set();
+      for (let guard = 0; fill.length < need && guard < need * 40; guard++) {
+        const c = order[guard % order.length];
+        // Hard: two typed answers for every multiple choice, across the whole quiz.
+        const want = diff === 'hard' ? (fill.length % 3 === 2 ? 'choice' : 'typed') : null;
+        const left = (queue[c] || []).filter((x) => !taken.has(this.idOf(x)));
+        const q = (want && left.find((x) => x.kind === want)) || left[0];
+        if (q) { taken.add(this.idOf(q)); fill.push(q); }
+      }
+      fill.forEach((q) => this.seen.add(this.idOf(q)));
+      picked = picked.concat(fill);
     }
 
     this.questions = shuffle(picked).slice(0, count).map((q) => {
@@ -136,13 +158,18 @@ class PubQuiz extends BaseGame {
   }
 
   get current() { return this.questions[this.qi]; }
-  get limit() { return this.current.kind === 'typed' ? TYPED_MS : CHOICE_MS; }
+  get limit() {
+    const base = this.current.kind === 'typed' ? TYPED_MS : CHOICE_MS;
+    return base + ({ family: 8000, hard: -5000 }[this.difficulty] || 0); // a bit longer for families, a bit shorter on Hard
+  }
+
+  idOf(q) { return contentId(q); }
 
   nextQuestion() {
     this.qi += 1;
     if (!this.current) {
       this.clearTimer();
-      if (this.chaseQs && this.chaseQs.length) { this.chase = new Chase(this, this.chaseQs); this.chase.start(); } else this.screen = 'over';
+      if (this.chaseQs && this.chaseQs.length) { this.chase = new Chase(this, this.chaseQs, this.tally ? this.tally.right / Math.max(1, this.tally.asked) : 0.5); this.chase.start(); } else this.screen = 'over';
       return;
     }
     this.answers = {}; // pid → { choice | text, at }
@@ -167,6 +194,8 @@ class PubQuiz extends BaseGame {
       const p = this.player(pid);
       if (p && right) p.score += pts;
       this.stat(pid, right ? 'quizRight' : 'quizWrong');
+      this.tally = this.tally || { right: 0, asked: 0 };
+      this.tally.asked += 1; if (right) this.tally.right += 1;
     }
     const fastest = Object.entries(this.answers).filter(([pid]) => this.result[pid].right).sort((a, b) => a[1].at - b[1].at)[0];
     if (fastest) this.stat(fastest[0], 'fastest');

@@ -42,6 +42,14 @@ function phraseMatch(guess, answers) {
   });
 }
 
+function difficulty(p) {
+  const words = p.a[0].split(' ').length;
+  const sum = p.s.some((x) => x.startsWith('t:+ ')) ? -1.5 : 0; // "this + that" pictures are the easiest
+  const busy = Math.max(0, p.s.length - 3) * 0.5;
+  const wordplay = p.s.some((x) => x.startsWith('t:') && !x.startsWith('t:+ ')) ? 1 : 0; // HEAD over HEELS style
+  return words + sum + busy + wordplay + Math.random() * 0.8; // a little shuffle so the order isn't always the same
+}
+
 class SayWhat extends BaseGame {
   static get meta() {
     return { id: 'saywhat', name: 'Say What You See', tagline: 'A picture of a saying. Say what you see: the faster you get it, the more points.', minPlayers: 1, maxPlayers: 10 };
@@ -50,7 +58,9 @@ class SayWhat extends BaseGame {
   start() {
     this.tiles = !!this.options.tiles;
     this.total = [8, 12].includes(Number(this.options.pictures)) ? Number(this.options.pictures) : 10;
-    this.puzzles = pickFresh(PUZZLES.map((p, i) => ({ ...p, id: `sw${i}` })), this.total, this.seen);
+    // Start easy, finish hard: word sums (🌧️ + 🎀) and short answers first, long sayings and busy pictures last.
+    this.puzzles = pickFresh(PUZZLES.map((p) => ({ ...p, id: `sw:${p.a[0].toLowerCase()}` })), this.total, this.seen)
+      .sort((x, y) => difficulty(x) - difficulty(y));
     this.total = this.puzzles.length;
     this.qi = -1;
     this.next();
@@ -119,7 +129,7 @@ class SayWhat extends BaseGame {
     const left = Math.max(0, 1 - (Date.now() - this.started) / FULL_MS);
     const base = this.tiles ? 100 + tiles * 100 : 100 + Math.round(left * 80) * 10;
     const pts = Math.max(100, base - this.hints * HINT_COST) + (first ? 200 : 0);
-    this.solved[p.id] = { pts, first, tiles, at: Date.now() };
+    this.solved[p.id] = { pts, first, tiles, at: Date.now(), secs: Math.max(0.1, Math.round((Date.now() - this.started) / 100) / 10) };
     p.score += pts;
     this.stat(p.id, 'quizRight');
     if (first) this.stat(p.id, 'fastest');
@@ -160,6 +170,7 @@ class SayWhat extends BaseGame {
     if (this.screen === 'answer') {
       v.answer = q.a[0];
       v.results = Object.entries(this.solved).map(([pid, s]) => ({ ...this.pub(this.player(pid)), ...s })).filter((x) => x.id).sort((a, b) => b.pts - a.pts);
+      v.missedBy = this.active.filter((x) => !this.solved[x.id]).map((x) => this.pub(x));
     }
     if (['board', 'over'].includes(this.screen)) v.scores = this.scoreboard();
     if (p && q) { v.mine = this.solved[p.id] || null; v.tries = this.tries[p.id] || 0; v.myHintVote = !!(this.hintVotes && this.hintVotes.has(p.id)); }

@@ -9,8 +9,17 @@ function shuffle(arr) {
   return a;
 }
 
-// Pick n items, preferring ones this room hasn't seen yet. Resets once the pool runs dry.
-function pickFresh(pool, n, seen, idOf = (x) => x.id) {
+// A short stable id for any piece of content, so "seen" survives restarts and new content being added.
+function contentId(x) {
+  if (x && x.id != null) return String(x.id);
+  const key = typeof x === 'string' ? x : x && (x.q ? `${x.q}|${x.emoji || ''}|${x.image || ''}|${x.answer || ''}` : x.text || x.word || (x.a && x.a[0]) || JSON.stringify(x));
+  let h = 2166136261;
+  for (const ch of String(key)) { h ^= ch.codePointAt(0); h = Math.imul(h, 16777619) >>> 0; }
+  return h.toString(36);
+}
+
+// Pick n items, preferring ones this room (and this TV, on earlier nights) hasn't seen yet. Resets once the pool runs dry.
+function pickFresh(pool, n, seen, idOf = contentId) {
   let fresh = pool.filter((x) => !seen.has(idOf(x)));
   if (fresh.length < n) { pool.forEach((x) => seen.delete(idOf(x))); fresh = pool.slice(); }
   const chosen = shuffle(fresh).slice(0, n);
@@ -88,4 +97,4 @@ class BaseGame {
   dispose() { this._disposed = true; this.clearTimer(); }
 }
 
-module.exports = { BaseGame, shuffle, pickFresh, clean };
+module.exports = { BaseGame, shuffle, pickFresh, clean, contentId };

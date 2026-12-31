@@ -3,6 +3,7 @@
   const { esc, $, SHAPES, setNow, runTimers, render, scoreboard, jingle, sfx, crowd } = window.CW;
   const socket = io();
   const main = $('#main');
+  const avatar = (...a) => window.CW.avatar(...a); // characters (3D snapshot or 2D)
   // ---------- fit to screen: never scroll the TV, shrink a too-tall screen to fit instead ----------
   function fitMain() {
     const cur = parseFloat(main.style.zoom) || 1;
@@ -36,8 +37,9 @@
   // ---------- connection ----------
   socket.on('connect', async () => {
     const saved = JSON.parse(localStorage.getItem('cwHost') || 'null');
-    let res = saved ? await new Promise((r) => socket.emit('host:resume', saved, r)) : null;
-    if (!res || res.error) res = await new Promise((r) => socket.emit('host:create', {}, r));
+    const history = (() => { try { return JSON.parse(localStorage.getItem('cwHistory')) || {}; } catch (e) { return {}; } })();
+    let res = saved ? await new Promise((r) => socket.emit('host:resume', { ...saved, history }, r)) : null;
+    if (!res || res.error) res = await new Promise((r) => socket.emit('host:create', { history }, r));
     localStorage.setItem('cwHost', JSON.stringify({ code: res.code, hostToken: res.hostToken }));
   });
   socket.on('disconnect', () => { topRight.innerHTML = '<span class="code-badge" style="color:var(--pink)">Reconnecting…</span>'; });
@@ -75,6 +77,8 @@
     },
   };
 
+  // What's been played on this TV, so the next night picks fresh questions, pictures, prompts and words.
+  socket.on('history', (h) => { try { localStorage.setItem('cwHistory', JSON.stringify(h)); } catch (e) { /* storage full */ } });
   socket.on('state', async (s) => {
     state = s;
     setNow(s.now);
@@ -144,6 +148,17 @@
     if (newCard && g && g.screen !== 'loading') window.CW.wipe();
     if (!g) return;
     const sc = g.screen;
+    if (g.id === 'imposter' && sc === 'votereveal') {
+      const n = g.tally.reduce((k, t) => k + t.voters.length, 0);
+      for (let i = 0; i < n; i++) setTimeout(() => sfx.pop(), 600 + i * 600);
+      setTimeout(() => sfx.drumroll(1.2), 600 + n * 600);
+    }
+    if (g.id === 'imposter' && sc === 'roundResult') { sfx.sting(); if (g.outcome === 'caught') setTimeout(() => window.CW.confetti(90, { spread: 0.6 }), 400); }
+    if (g.id === 'headtohead' && sc === 'battleResult' && g.battle && g.battle.kind === 'vote') {
+      const total = g.battle.a.voters.length + g.battle.b.voters.length;
+      for (let i = 0; i < total; i++) setTimeout(() => sfx.pop(), 900 + i * 450);
+      setTimeout(() => { if (g.battle.sweep) { sfx.fanfare(); window.CW.confetti(120, { spread: 0.7 }); } else sfx.ding(); }, 1000 + total * 450);
+    }
     if (sc === 'chaseIntro') jingle([392, 392, 392, 311, 466, 392]);
     else if (sc === 'chaseReveal' && g.chase && g.chase.log && g.chase.log.caught.length) jingle([523, 415, 330, 262]);
     else if (g.id === 'awards' && sc === 'award') { window.CW.audio.duck(true); sfx.drumroll(2); sfx.fanfare(2.05); setTimeout(() => window.CW.confetti(g.award.final ? 220 : 90, { spread: 0.6 }), 2050); }
@@ -339,21 +354,30 @@
         ${impTable(g, g.turn.id)}`,
       discuss: (g) => `${timerBar()}
         <div class="banner pop">🗣️ DISCUSS! WHO'S THE IMPOSTER?</div>
+        <div class="big-clock">⏱️ <span data-secs></span>s</div>
         <div class="imp-cat">Category: <b>${esc(g.category)}</b></div>
         ${impTable(g)}`,
       vote: (g) => `${timerBar()}
         <div class="banner">🗳️ VOTE ON YOUR PHONE</div>
         <p class="center dim">${g.voted.length}/${state.players.filter((p) => p.connected).length} voted</p>
         ${impTable(g)}`,
-      votereveal: (g) => `
-        <div class="banner pop">${g.accused ? `THE GROUP ACCUSES ${esc(g.accused.name)}!` : "IT'S A TIE! NOBODY GETS THROWN OUT"}</div>
-        <div class="imp-row" style="margin-top:3vh">${g.tally.map((t) => `
-          <div class="imp-seat ${g.accused && g.accused.id === t.id ? 'accused' : ''}">
+      // The votes land one at a time (alternating seats), then the accusation.
+      votereveal: (g) => {
+        const order = [];
+        const queues = g.tally.map((t) => t.voters.slice());
+        while (queues.some((q) => q.length)) queues.forEach((q, si) => { if (q.length) order.push([si, q.shift()]); });
+        const after = 0.6 + order.length * 0.6;
+        return `
+        <div class="banner">🗳️ THE VOTES ARE IN…</div>
+        <div class="imp-row" style="margin-top:2vh">${g.tally.map((t, si) => `
+          <div class="imp-seat ${g.accused && g.accused.id === t.id ? 'accused late' : ''}" style="--after:${after}s">
             <div class="pic">${window.CW.avatar(t, g.accused && g.accused.id === t.id ? 'scared' : 'idle')}</div>
-            <b>${esc(t.name)}</b><span class="imp-votes">${t.votes} vote${t.votes === 1 ? '' : 's'}</span>
-            <div class="voters">${t.voters.map((v) => `<span title="${esc(v.name)}" style="background:${v.colour}"></span>`).join('')}</div>
+            <b>${esc(t.name)}</b>
+            <div class="imp-ballots">${order.filter(([k]) => k === si).map(([, v]) => `<span class="ballot" style="animation-delay:${0.6 + order.findIndex((o) => o[1] === v) * 0.6}s">${window.CW.avatar(v, 'idle', 'tiny')}</span>`).join('')}</div>
           </div>`).join('')}</div>
-        <p class="center dim" style="font-size:1.3em;margin-top:3vh">But were they the imposter…?</p>`,
+        <div class="banner imp-accuse" style="--after:${after}s">${g.accused ? `THE GROUP ACCUSES ${esc(g.accused.name)}!` : "IT'S A TIE! NOBODY GETS THROWN OUT"}</div>
+        <p class="center dim imp-accuse" style="--after:${after + 0.6}s;font-size:1.3em">${g.accused ? 'But were they the imposter…?' : 'So the imposter is still out there…'}</p>`;
+      },
       guess: (g) => `${timerBar()}
         <div class="banner pop">🎯 ${esc(g.imposter.name)} WAS THE IMPOSTER!</div>
         <div style="width:10em;height:11em;margin:2vh auto">${window.CW.avatar(g.imposter, 'scared')}</div>
@@ -362,14 +386,13 @@
         <div class="imp-clue-wall">${g.table.filter((p) => p.id !== g.imposter.id && p.clues.length).map((p, i) => `<div class="cw" style="--i:${i};--c:${p.colour}"><small>${esc(p.name)}</small>${p.clues.map((c) => `<b>${esc(c)}</b>`).join('')}</div>`).join('')}</div>`,
       roundResult: (g) => {
         const headline = { escaped: `${esc(g.imposter.name)} GOT AWAY WITH IT! +300`, stole: `${esc(g.imposter.name)} GUESSED IT AND STOLE THE ROUND! +200`, caught: 'IMPOSTER CAUGHT! EVERYONE ELSE +100' }[g.outcome];
-        return `<div class="kicker">THE SECRET WORD WAS</div>
+        return `<div class="imp-spot ${g.outcome}"><div class="imp-spot-pic">${window.CW.avatar(g.imposter, g.outcome === 'caught' ? 'sad' : 'happy')}</div><div class="imp-spot-t">🕵️ IT WAS ${esc(g.imposter.name)}!</div></div>
+          <div class="kicker">THE SECRET WORD WAS</div>
           <div class="imp-word pop">${esc(g.word)}</div>
-          <div class="row" style="justify-content:center;gap:2vw;margin:1vh 0">
-            <div style="width:7em;height:7.7em">${window.CW.avatar(g.imposter, g.outcome === 'caught' ? 'ghost' : 'happy')}</div>
-            <div><div class="kicker" style="text-align:left">THE IMPOSTER WAS ${esc(g.imposter.name)}</div>
-            <div class="banner" style="font-size:1.8em;text-align:left">${headline}</div>
+          <div class="center" style="margin:1vh 0">
+            <div class="banner" style="font-size:1.8em">${headline}</div>
             ${g.guess ? `<div class="dim">Their guess: “${esc(g.guess)}”</div>` : ''}
-            ${g.outcome === 'caught' ? '<div class="dim">+100 more for everyone who voted for them</div>' : ''}</div>
+            ${g.outcome === 'caught' ? '<div class="dim">+100 more for everyone who voted for them</div>' : ''}
           </div>${scoreboard(g.scores)}`;
       },
       over: (g) => winner(g.scores),
@@ -377,19 +400,24 @@
     stopthebus: {
       write: (g) => stbWrite(g),
       stopping: (g) => stbWrite(g),
-      review: (g) => `${timerBar()}
-        <div class="kicker">ROUND ${g.round} OF ${g.rounds} · CATEGORY ${g.ci + 1} OF ${g.categories.length}</div>
-        <div class="stb-head"><span class="stb-letter small">${esc(g.letter)}</span><span class="big-q" style="margin:0">${esc(g.categories[g.ci])}</span></div>
-        <div class="stb-results">${g.results.map((r, i) => `
-          <div class="stb-ans ${r.status} ${r.shared ? 'shared' : ''} rise" style="animation-delay:${i * 80}ms">
-            <span class="who"><span class="dot" style="background:${r.colour}"></span>${esc(r.name)}</span>
-            <span class="txt">${r.text ? esc(r.text) : '—'}</span>
-            <span class="pts">${r.status === 'ok' ? `+${r.points}${r.shared ? ' (same)' : ''}` : { blank: 'blank', 'wrong-letter': 'wrong letter', vetoed: 'vetoed 👎' }[r.status]}</span>
-            ${r.vetoes && r.status !== 'vetoed' ? `<span class="vet">👎 ${r.vetoes}</span>` : ''}
-          </div>`).join('')}</div>
-        <p class="center dim">Dodgy answer? Tap 👎 on your phone. More than half of you = no points.</p>`,
+      // Every category at once: a row per category, a column per player.
+      review: (g) => {
+        const people = g.review[0] ? g.review[0].results : [];
+        const label = { blank: '—', 'too-short': 'one letter', 'wrong-letter': 'wrong letter', vetoed: '👎 out' };
+        return `${timerBar()}
+        <div class="row" style="justify-content:center;gap:14px;margin-bottom:.4vh"><span class="stb-letter small">${esc(g.letter)}</span><span class="big-q" style="margin:0">Round ${g.round} answers</span></div>
+        <p class="center dim" style="margin:0 0 1vh">Dodgy answer? Tap 👎 on your phone. More than half of you and it scores nothing. One-letter answers don't count.</p>
+        <div class="stb-grid" style="--cols:${people.length}">
+          <div class="stb-gh"></div>${people.map((r) => `<div class="stb-gh">${avatar(r, 'idle', 'tiny')}<span>${esc(r.name)}</span></div>`).join('')}
+          ${g.review.map((cat, ri) => `<div class="stb-gc">${esc(cat.category)}</div>${cat.results.map((r, i) => `
+            <div class="stb-cell ${r.status} ${r.shared ? 'shared' : ''} rise" style="animation-delay:${(ri * people.length + i) * 25}ms">
+              <span class="txt">${r.text && r.status !== 'blank' ? esc(r.text) : '—'}</span>
+              <span class="pts">${r.status === 'ok' ? `+${r.points}${r.shared ? ' same' : ''}` : label[r.status] || ''}${r.vetoes && r.status !== 'vetoed' ? ` · 👎${r.vetoes}` : ''}</span>
+            </div>`).join('')}`).join('')}
+        </div>`;
+      },
       roundScores: (g) => `<div class="banner">ROUND ${g.round} SCORES</div>
-        <div class="row" style="justify-content:center;gap:12px;margin:2vh 0">${g.roundPoints.map((r) => `<span class="chip pop"><span class="dot" style="background:${r.colour}">${esc(r.name[0])}</span>${esc(r.name)} +${r.points}${r.stopped ? ' 🚌' : ''}</span>`).join('')}</div>
+        <div class="stb-round">${g.roundPoints.map((r, i) => `<span class="stb-rp pop" style="animation-delay:${i * 0.12}s">${avatar(r, i === 0 && r.points > 0 ? 'happy' : r.points === 0 ? 'sad' : 'idle', 'rp-av')}<b>${esc(r.name)}</b><span>+${r.points}${r.stopped ? ' 🚌' : ''}</span></span>`).join('')}</div>
         ${scoreboard(g.scores)}`,
       over: (g) => winner(g.scores),
     },
@@ -456,7 +484,8 @@
         <div class="kicker">SAY WHAT YOU SEE · ${g.n} OF ${g.total}</div>
         ${swStage(g, true)}
         <div class="sw-answer">“${esc(g.answer)}”</div>
-        <div class="sw-results">${g.results.length ? g.results.map((r, i) => `<span class="sw-r" style="--i:${i}"><span class="mini">${window.CW.avatar(r, 'happy')}</span>${esc(r.name)} <b>+${r.pts}</b>${r.first ? ' ⚡' : ''}</span>`).join('') : '<span class="dim">Nobody got it!</span>'}</div>`,
+        <div class="sw-results">${g.results.length ? g.results.map((r, i) => `<span class="sw-r" style="--i:${i}"><span class="mini">${window.CW.avatar(r, 'happy')}</span>${esc(r.name)} <b>+${r.pts}</b> <small class="dim">${r.secs}s</small>${r.first ? ' ⚡' : ''}</span>`).join('') : '<span class="dim">Nobody got it!</span>'}
+          ${(g.results.length ? g.missedBy || [] : []).map((r, i) => `<span class="sw-r miss" style="--i:${g.results.length + i}"><span class="mini">${window.CW.avatar(r, 'sad')}</span>${esc(r.name)} <small class="dim">didn't get it</small></span>`).join('')}</div>`,
       board: (g) => `<div class="banner">THE SCORES</div><p class="center dim">After ${g.n} of ${g.total} pictures</p>${scoreboard(g.scores)}`,
       over: (g) => winner(g.scores),
     },
@@ -471,7 +500,9 @@
         <div class="kicker">SHOT ${g.n} OF ${g.total} · THE REPLAY</div>
         <div class="big-q" style="font-size:2.2em;margin:1vh 0 2vh">${esc(g.question)}</div>
         <div class="ls-pitch">${g.rows.map((r, i) => lsLane(r, i)).join('') || '<p class="dim center">Nobody took a shot!</p>'}</div>
-        <div class="ls-missed" style="--d:${1.4 + g.rows.length * 1.3}s">${g.missed.length ? `🚀 Worldies nobody went for: <b>${g.missed.map(esc).join(' · ')}</b>` : ''} <span class="dim">(${g.count} right answers on our list)</span></div>`,
+        <div class="ls-missed" style="--d:${1.4 + g.rows.length * 1.3}s">${g.missed.length ? `<div class="ls-miss-h">🚀 Nobody went for these</div>
+          <div class="ls-miss-row">${g.missed.map((m, i) => `<span class="ls-miss" style="animation-delay:calc(var(--d) + ${0.25 * i + 0.3}s)"><b>${esc(m.name)}</b><small>${m.yards} yards${m.band ? ` · ${esc(m.band)}` : ''}</small></span>`).join('')}</div>` : ''}
+          <div class="dim" style="margin-top:.6vh">${g.count} right answers on our list</div></div>`,
       table: (g) => `<div class="banner">THE TABLE</div><p class="center dim">After ${g.n} of ${g.total} shots, in yards</p>${scoreboard(g.scores)}`,
       over: (g) => winner(g.scores),
     },
@@ -655,7 +686,8 @@
 
     if (g.screen === 'chaseIntro') {
       top.innerHTML = `${timerBar()}<div class="banner pop" style="font-size:2.6em">THE FINAL CHASE</div>
-        <p class="center" style="margin:.6vh auto 0;max-width:40em">Your quiz score bought you a head start. Get answers right to run for <b>HOME</b>, and the fastest right answer moves <b>2</b>. If <b>${esc(state.crew.name)}</b> catch you, you're out. First one home wins <b>+2000</b>.</p>`;
+        <p class="center" style="margin:.6vh auto 0;max-width:40em">Your quiz score bought you a head start. Get answers right to run for <b>HOME</b>, and the fastest right answer moves <b>2</b>. If <b>${esc(state.crew.name)}</b> catch you, you're out. First one home wins <b>+2000</b>.</p>
+        <p class="center dim" style="margin:.4vh 0 0">${t.skill >= 75 ? `You lot smashed the quiz, so ${esc(state.crew.name)} are on top form tonight` : t.skill <= 65 ? `Tough quiz, so ${esc(state.crew.name)} are going easy on you` : `${esc(state.crew.name)} are on their usual form`} (about ${t.skill}% right).</p>`;
       stage.intro(t);
     } else if (g.screen === 'chaseQ' || g.screen === 'chaseReveal') {
       const reveal = g.screen === 'chaseReveal';
@@ -681,27 +713,36 @@
     }
   }
 
+  // Head to Head: both answers first, then the votes land one at a time, then the points and the winner.
   function battle(b, reveal) {
-    const side = (x, other) => {
+    const total = reveal ? b.a.voters.length + b.b.voters.length : 0;
+    const STEP = 0.45; // seconds between votes landing (matches the server's PER_VOTE_MS)
+    const done = 0.9 + total * STEP; // when the last vote has landed
+    let n = 0; // running index so votes alternate in the order they're shown
+    const order = [];
+    if (reveal) { const A = b.a.voters.slice(); const B = b.b.voters.slice(); while (A.length || B.length) { if (A.length) order.push(['a', A.shift()]); if (B.length) order.push(['b', B.shift()]); } }
+    const side = (key, x, other) => {
       const win = reveal && b.kind === 'vote' && x.voters.length > other.voters.length;
-      return `<div class="quip ${reveal ? '' : 'pop'} ${win ? 'win' : ''}">
-        ${reveal && x.points ? `<span class="pts">+${x.points}</span>` : ''}
+      const lose = reveal && b.kind === 'vote' && x.voters.length < other.voters.length;
+      const mine = order.filter(([k]) => k === key);
+      return `<div class="quip h2h ${reveal ? '' : 'pop'} ${win ? 'win' : ''} ${lose ? 'lose' : ''}" style="--done:${done}s">
+        ${reveal && x.points ? `<span class="pts late">+${x.points}</span>` : ''}
         <div>${x.text ? esc(x.text) : '<span class="dim">(no answer)</span>'}</div>
-        ${reveal ? `<div class="by">${nameTag(x.by)}${x.safety ? ' · <span class="dim">safety answer</span>' : ''}</div>
-          <div class="voters">${x.voters.map((v) => `<span title="${esc(v.name)}" style="background:${v.colour}"></span>`).join('')}</div>` : ''}
+        ${reveal ? `<div class="h2h-by">${avatar(x.by, win ? 'happy' : lose ? 'sad' : 'idle', 'h2h-av')}<span>${nameTag(x.by)}${x.safety ? ' · <span class="dim">safety answer</span>' : ''}</span></div>
+          <div class="h2h-votes">${mine.map(([, v]) => { const i = order.findIndex((o) => o[1] === v); n += 1; return `<span class="h2h-vote" style="animation-delay:${0.9 + i * STEP}s" title="${esc(v.name)}">${avatar(v, 'happy', 'tiny')}<small>${esc(v.name)}</small></span>`; }).join('')}</div>` : ''}
       </div>`;
     };
     let banner = '';
     if (reveal) {
       if (b.kind === 'jinx') banner = '<div class="banner pop">JINX! Same answer, no points</div>';
       else if (b.kind === 'forfeit') banner = '<div class="banner pop">FORFEIT!</div>';
-      else if (b.sweep) banner = `<div class="banner pop">WHITEWASH! ${esc((b.sweep === b.a.pid ? b.a.by : b.b.by).name)} takes every vote</div>`;
+      else if (b.sweep) banner = `<div class="banner sweep late" style="--done:${done}s">🧹 CLEAN SWEEP! ${esc((b.sweep === b.a.pid ? b.a.by : b.b.by).name)} takes every vote</div>`;
     }
     return `${reveal ? '' : timerBar()}
       <div class="kicker">BATTLE ${b.index} OF ${b.of}</div>
       <div class="big-q" style="margin-top:1vh">${esc(b.prompt)}</div>
-      <div class="vs">${side(b.a, b.b)}<div class="mid">VS</div>${side(b.b, b.a)}</div>
-      <div style="margin-top:3vh;min-height:3.5em">${banner || (reveal ? '' : `<p class="center dim">Vote on your phone · ${b.voted}/${b.voters} voted</p>`)}</div>`;
+      <div class="vs" data-a="vs-${b.index}-${reveal ? 'r' : 'q'}">${side('a', b.a, b.b)}<div class="mid">VS</div>${side('b', b.b, b.a)}</div>
+      <div style="margin-top:2vh;min-height:3.5em">${banner || (reveal ? '' : `<p class="center dim">Vote on your phone · ${b.voted}/${b.voters} voted</p>`)}</div>`;
   }
 
   function leagueCard() {
@@ -766,14 +807,32 @@
       return vs.find((v) => v.lang === 'en-GB' && /Daniel|Google UK|Serena|Kate|Arthur/i.test(v.name)) || vs.find((v) => v.lang === 'en-GB') || null;
     },
     mount(g) {
-      if (this.title !== g.title) { this.title = g.title; this.shown = 1; this.reading = false; }
+      if (this.title !== g.title) { this.title = g.title; this.shown = 1; this.reading = false; this.showAll = false; }
       this.list = sentences(g.story);
       this.paint();
     },
     paint() {
       const el = $('#story');
       if (!el) return;
-      el.innerHTML = this.list.map((s, i) => `<span class="s ${i >= this.shown ? 'hide' : ''} ${i === this.shown - 1 ? 'now' : ''}">${storyHtml(s, false)}</span>`).join('');
+      // Big, one line at a time: the current line large, the last two faded above it, and a "cast" of
+      // characters beside it: whoever wrote the words in this line (laughing) and whoever it's about (scared).
+      const cur = this.shown - 1;
+      const done0 = this.shown >= this.list.length;
+      if (this.showAll || done0) {
+        el.classList.add('all');
+        el.innerHTML = this.list.map((s) => `<span class="s">${storyHtml(s, false)}</span>`).join(' ');
+      } else {
+        el.classList.remove('all');
+        const line = this.list[cur] || [];
+        const byName = Object.fromEntries((state.players || []).map((p) => [p.name, p]));
+        const authors = [...new Map(line.filter((p) => p.t === 'blank' && p.by).map((p) => [p.by.id, p.by])).values()];
+        const named = [...new Map(line.filter((p) => p.t === 'name' && byName[p.v]).map((p) => [p.v, byName[p.v]])).values()];
+        const cast = [...named.map((p) => ({ p, mood: 'scared' })), ...authors.filter((a) => !named.some((n) => n.id === a.id)).map((p) => ({ p: (state.players || []).find((x) => x.id === p.id) || p, mood: 'happy' }))];
+        el.innerHTML = `<div class="story-prev">${this.list.slice(Math.max(0, cur - 2), cur).map((s) => `<span class="s">${storyHtml(s, false)}</span>`).join(' ')}</div>
+          <div class="story-now" data-k="${cur}"><span class="s now">${storyHtml(line, false)}</span></div>
+          <div class="story-cast">${cast.map((c, i) => `<span class="cast-m" style="animation-delay:${0.3 + i * 0.2}s">${avatar(c.p, c.mood, 'cast-av')}<small>${esc(c.p.name)}</small></span>`).join('')}</div>
+          <div class="story-count dim">Line ${cur + 1} of ${this.list.length}</div>`;
+      }
       const done = this.shown >= this.list.length;
       $('#storyCtl').innerHTML = `
         ${window.speechSynthesis ? `<button class="btn ${this.reading ? 'ghost' : 'pink'}" id="read">${this.reading ? '⏸ Stop reading' : '🔊 Read it out'}</button>` : ''}
@@ -781,7 +840,7 @@
         ${done ? '<button class="btn" id="toVote">Vote for the best word →</button>' : ''}`;
       const on = (id, fn) => { const b = $(`#${id}`); if (b) b.onclick = fn; };
       on('nextLine', () => this.next());
-      on('showAll', () => { this.shown = this.list.length; this.stopSpeech(); this.paint(); });
+      on('showAll', () => { this.shown = this.list.length; this.showAll = true; this.stopSpeech(); this.paint(); });
       on('toVote', () => { this.stop(); action('next'); });
       on('read', () => { if (this.reading) { this.stopSpeech(); this.paint(); } else { this.reading = true; this.shown = Math.max(1, this.shown); this.speak(this.shown - 1); } });
     },

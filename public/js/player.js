@@ -403,7 +403,9 @@
   const storyText = (parts) => parts.map((p) => {
     if (p.t === 'text') return esc(p.v);
     if (p.t === 'name') return `<span class="nm">${esc(p.v)}</span>`;
-    return `<span class="w" style="background:${p.missed ? '#776f9e' : p.by.colour}">${esc(p.v)}</span>`;
+    // your own words stand out, so you can enjoy them landing
+    const mine = p.by && state.me && p.by.id === state.me.id;
+    return `<span class="w ${mine ? 'mine' : ''}" style="background:${p.missed ? '#776f9e' : p.by.colour}">${esc(p.v)}</span>`;
   }).join('');
 
   // ---------- per-game views ----------
@@ -416,7 +418,7 @@
         return `${timer()}<div class="counter" style="text-align:left;margin-bottom:8px">Blank ${done + 1} of ${g.tasks.length}</div>
           ${writer(`st${g.title}${next.i}`, `Give me ${next.hint}`, next.example, 'Type it here…')}`;
       },
-      reveal: (g) => `<h1>${esc(g.title)}</h1><p class="dim">Look at the big screen! (Here's a copy if you're reading it out.)</p><div class="mini-story">${storyText(g.story)}</div>`,
+      reveal: (g) => `<h1>${esc(g.title)}</h1><p class="dim">Look at the big screen! Your words are the ones with the ⭐.</p><div class="mini-story">${storyText(g.story)}</div>`,
       vote: (g) => `${timer()}<h2>Which was the best word?</h2><p class="dim" style="margin-top:0">You can't vote for your own.</p>
         ${g.options.map((o) => `<button class="opt-btn ${g.myVote === o.i ? 'sel' : ''}" data-vote="${o.i}"><small>${esc(o.hint)}</small>${esc(o.value)}</button>`).join('')}`,
       results: (g) => `<h1>Word of the night</h1>${g.best.map((b) => `<h2 style="color:${b.by.colour}">“${esc(b.value)}” — ${esc(b.by.name)}</h2>`).join('') || '<p class="dim">No votes!</p>'}${scoreboard(g.scores)}`,
@@ -486,14 +488,15 @@
     stopthebus: {
       write: (g) => stbForm(g),
       stopping: (g) => stbForm(g),
-      review: (g) => `${timer()}<div class="counter" style="text-align:left">Letter <b>${esc(g.letter)}</b> · ${g.ci + 1} of ${g.categories.length}</div>
-        <h1>${esc(g.categories[g.ci])}</h1><p class="dim" style="margin-top:0">Tap 👎 on any answer you don't accept.</p>
-        ${g.results.map((r) => `
+      review: (g) => `${timer()}<div class="counter" style="text-align:left">Letter <b>${esc(g.letter)}</b> · all ${g.categories.length} categories</div>
+        <h1>Check the answers</h1><p class="dim" style="margin-top:0">Tap 👎 on any answer you don't accept.</p>
+        ${g.review.map((cat) => `<div class="stb-cat"><div class="stb-cat-h">${esc(cat.category)}</div>
+          ${cat.results.map((r) => `
           <div class="stb-row ${r.status}">
             <span class="dot" style="background:${r.colour}"></span>
-            <span class="grow"><b>${esc(r.name)}</b><br>${r.text ? esc(r.text) : '<span class="dim">—</span>'}</span>
-            ${r.id === state.me.id ? '<span class="dim">you</span>' : r.text ? `<button class="veto ${r.myVeto ? 'on' : ''}" data-veto="${r.id}">👎${r.vetoes ? ` ${r.vetoes}` : ''}</button>` : ''}
-          </div>`).join('')}`,
+            <span class="grow"><b>${esc(r.name)}</b> ${r.text ? esc(r.text) : '<span class="dim">—</span>'}${r.status === 'too-short' ? ' <span class="dim">(one letter)</span>' : ''}</span>
+            ${r.id === state.me.id ? '<span class="dim">you</span>' : r.text && r.status !== 'wrong-letter' && r.status !== 'too-short' ? `<button class="veto ${r.myVeto ? 'on' : ''}" data-veto="${r.id}" data-vci="${cat.ci}">👎${r.vetoes ? ` ${r.vetoes}` : ''}</button>` : ''}
+          </div>`).join('')}</div>`).join('')}`,
       roundScores: (g) => `<h1>+${g.myPoints} this round</h1>${scoreboard(g.scores)}`,
       over: (g) => `<h1>Final scores</h1>${scoreboard(g.scores)}`,
     },
@@ -713,7 +716,8 @@
     const stbInputs = main.querySelectorAll('input[data-ci]');
     if (stbInputs.length) {
       const timers = {};
-      const letterOk = (v) => window.CW.firstLetter(v) === g.letter;
+      // right letter, and more than a single letter
+      const letterOk = (v) => window.CW.firstLetter(v) === g.letter && v.replace(/^(the|a|an)\s+/i, '').replace(/[^a-z0-9]/gi, '').length >= 2;
       const refreshStop = () => {
         const btn = $('#stopBus');
         if (btn) btn.disabled = ![...stbInputs].every((x) => letterOk(x.value));
@@ -797,7 +801,7 @@
       $('#impGuessBtn').onclick = go;
       guessIn.onkeydown = (e) => { if (e.key === 'Enter') go(); };
     }
-    main.querySelectorAll('[data-veto]').forEach((b) => b.addEventListener('click', () => send('veto', { pid: b.dataset.veto })));
+    main.querySelectorAll('[data-veto]').forEach((b) => b.addEventListener('click', () => { window.CW.buzz(12); send('veto', { pid: b.dataset.veto, ci: Number(b.dataset.vci) }); }));
     const safety = $('#safety');
     if (safety) safety.onclick = () => { if (input) input.value = ''; send('safety', { mi: Number(safety.dataset.mi) }); };
     main.querySelectorAll('[data-vote]').forEach((b) => b.addEventListener('click', () => send('vote', { i: Number(b.dataset.vote) })));

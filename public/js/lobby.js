@@ -18,7 +18,8 @@
         <div class="opts dim" style="font-size:.85em">${o.categories.length ? `Just ${o.categories.length} genre${o.categories.length > 1 ? 's' : ''}. Tap 🎲 to go back to a mix of everything.` : `A question from every genre${state.photoCount ? ', plus a few of your photos' : ''}, or tap genres to choose your own`}</div>
         ${state.photoCount ? '' : '<div class="opts dim" style="font-size:.85em">📸 Tip: everyone can add photos from their phone (baby photos work brilliantly)</div>'}
         <div class="opts"><button class="toggle ${o.chase ? 'on' : ''}" data-chase="1">🏃 Final Chase at the end</button></div>
-        <div class="opts">${[10, 15, 20, 30].map((c) => `<button class="toggle ${o.count === c ? 'on' : ''}" data-count="${c}">${c} questions</button>`).join('')}</div>`;
+        <div class="opts">${[10, 15, 20, 30].map((c) => `<button class="toggle ${o.count === c ? 'on' : ''}" data-count="${c}">${c} questions</button>`).join('')}</div>
+        <div class="opts">${[['family', '👨‍👩‍👧 Family'], ['mixed', '🍺 Mixed'], ['hard', '🧠 Hard']].map(([d, l]) => `<button class="toggle ${(o.difficulty || 'mixed') === d ? 'on' : ''}" data-difficulty="${d}">${l}</button>`).join('')}</div>`;
       if (state.ai) {
         opts += `<div class="opts" style="width:100%"><input class="field" data-key="custom" id="customTopic" maxlength="60" placeholder="Or type any genre… e.g. 90s Premier League" value="${esc(o.custom)}"></div>`;
       }
@@ -95,6 +96,7 @@
     }));
     root.querySelectorAll('[data-mix]').forEach((b) => b.addEventListener('click', () => { pick.options.categories = []; rerender(); }));
     root.querySelectorAll('[data-count]').forEach((b) => b.addEventListener('click', () => { pick.options.count = Number(b.dataset.count); rerender(); }));
+    root.querySelectorAll('[data-difficulty]').forEach((b) => b.addEventListener('click', () => { pick.options.difficulty = b.dataset.difficulty; rerender(); }));
     root.querySelectorAll('[data-chase]').forEach((b) => b.addEventListener('click', () => { pick.options.chase = !pick.options.chase; rerender(); }));
     root.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => { pick.options.mode = b.dataset.mode; rerender(); }));
     root.querySelectorAll('[data-passes]').forEach((b) => b.addEventListener('click', () => { pick.options.passes = Number(b.dataset.passes); rerender(); }));

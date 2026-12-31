@@ -9,14 +9,16 @@ const MAX_HEAD_START = 4;
 const Q_MS = 12000;
 const REVEAL_MS = 7000; // long enough for the run / chase / catch animation
 const INTRO_MS = 10000;
-const FAMILY_ACCURACY = 0.7; // tweak to make The Family harder or easier
+// The chaser matches the room: a room that aced the quiz faces a sharper chaser, a room that struggled gets an easier one.
+const familyAccuracy = (roomAccuracy) => Math.max(0.55, Math.min(0.85, 0.5 + 0.4 * roomAccuracy));
 const BONUS_FIRST = 2000;
 const BONUS_ESCAPED = 1000;
 const BONUS_SURVIVED = 500;
 
 class Chase {
-  constructor(game, questions) {
+  constructor(game, questions, roomAccuracy = 0.5) {
     this.game = game;
+    this.accuracy = familyAccuracy(roomAccuracy);
     this.questions = questions;
     this.qi = -1;
     this.family = 0;
@@ -29,11 +31,11 @@ class Chase {
 
   start() {
     const g = this.game;
-    // Dense ranking by quiz score: leader gets the biggest head start.
-    const scores = [...new Set(g.players.map((p) => p.score))].sort((a, b) => b - a);
+    // Head start in proportion to your quiz score: the leader starts 4 ahead, a zero starts 1 ahead,
+    // and someone on half the leader's score lands in between (not just one step behind like a ranking would).
+    const best = Math.max(1, ...g.players.map((p) => p.score));
     for (const p of g.players) {
-      const rank = scores.indexOf(p.score);
-      const start = Math.max(1, MAX_HEAD_START - rank);
+      const start = Math.max(1, Math.min(MAX_HEAD_START, 1 + Math.round((MAX_HEAD_START - 1) * (p.score / best))));
       this.runners[p.id] = { pos: start, start, status: 'running', order: null, moved: 0 };
     }
     g.screen = 'chaseIntro';
@@ -81,7 +83,7 @@ class Chase {
       const r = this.runners[p.id];
       if (r.pos >= TRACK) { r.status = 'home'; r.order = this.homeCount++; if (r.order === 0) g.stat(p.id, 'firstHome'); }
     });
-    const familyRight = Math.random() < FAMILY_ACCURACY;
+    const familyRight = Math.random() < this.accuracy;
     if (familyRight) this.family += 1;
     const caught = [];
     for (const p of this.running()) {
@@ -117,6 +119,7 @@ class Chase {
     return {
       length: TRACK,
       family: this.family,
+      skill: Math.round(this.accuracy * 100), // how often the chaser gets it right tonight
       runners: this.game.players.filter((p) => this.runners[p.id]).map((p) => ({ ...this.game.pub(p), ...this.runners[p.id] })),
     };
   }

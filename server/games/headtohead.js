@@ -5,7 +5,9 @@ const ai = require('../ai');
 
 const WRITE_MS = 90000;
 const VOTE_MS = 20000;
-const RESULT_MS = 7000;
+const RESULT_MS = 6000; // plus time for the votes to land one by one on the TV
+const PER_VOTE_MS = 450;
+const SWEEP_BONUS = 250; // everyone voted the same way
 const SCORES_MS = 8000;
 const FINAL_WRITE_MS = 75000;
 const FINAL_VOTE_MS = 30000;
@@ -120,14 +122,14 @@ class HeadToHead extends BaseGame {
         if (total >= 2 && res.votes[pid].length === total) {
           res.sweep = pid;
           this.stat(pid, 'whitewash');
-          res.points[pid] += 100 * this.mult;
+          res.points[pid] += SWEEP_BONUS * this.mult;
         }
       }
     }
     for (const [pid, pts] of Object.entries(res.points)) { const p = this.player(pid); if (p) p.score += pts; }
     m.result = res;
     this.screen = 'battleResult';
-    this.timer(RESULT_MS, () => this.nextBattle());
+    this.timer(RESULT_MS + PER_VOTE_MS * (res.votes[m.a].length + res.votes[m.b].length), () => this.nextBattle());
   }
 
   startFinal() {

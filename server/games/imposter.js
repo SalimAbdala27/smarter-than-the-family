@@ -108,7 +108,7 @@ class Imposter extends BaseGame {
     this.accused = max > 0 && top.length === 1 ? top[0] : null; // a tie means nobody is thrown out
     this.caught = this.accused === this.imposter;
     this.screen = 'votereveal';
-    this.timer(VOTE_REVEAL_MS, () => {
+    this.timer(VOTE_REVEAL_MS + 600 * Object.keys(this.votes).length, () => {
       if (this.caught) { this.screen = 'guess'; this.timer(GUESS_MS, () => this.finishRound()); } else this.finishRound();
     });
   }

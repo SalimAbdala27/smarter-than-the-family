@@ -1,7 +1,7 @@
 'use strict';
 const { BaseGame, shuffle, pickFresh, clean } = require('./base');
 const BANK = [].concat(require('../content/longshots'), require('../content/longshots-football'), require('../content/longshots-culture'));
-const { norm } = require('../answers');
+const { norm, sing, unchat } = require('../answers');
 
 // Longshots: every question has lots of right answers. Any right answer is a goal, but the rarer it is,
 // the further out you shoot from, and that distance is your score. Say the same thing as someone
@@ -39,21 +39,27 @@ function prepare(entry, i) {
       if (s.length > 2 && norm(a.name).includes(' ') && answers.filter((b) => last(b) === s).length === 1) a.forms.push(s);
     });
   }
-  return { id: `ls${i}`, pack: entry.pack, q: entry.q, answers };
+  // plurals don't matter either: "Daleks" = "Dalek"
+  answers.forEach((a) => { a.forms = [...new Set([...a.forms, ...a.forms.map((f) => sing(f))])]; });
+  return { id: `ls:${entry.q}`, pack: entry.pack, q: entry.q, answers };
 }
 const QUESTIONS = BANK.map(prepare);
 
 // Best answer for what someone typed: exact spelling first, then the closest small typo.
 function match(q, guess) {
-  const g = squash(guess);
-  if (!g) return null;
+  // "I think it's Arsenal" counts as Arsenal; plurals don't matter.
+  const raw = norm(guess);
+  const gs = [...new Set([raw, unchat(raw)].filter(Boolean).flatMap((t) => [t.replace(/ /g, ''), sing(t).replace(/ /g, '')]))];
+  if (!gs.length) return null;
   let best = null;
-  for (const a of q.answers) {
-    for (const f of a.forms) {
-      if (f === g) return a;
-      if (/^\d+$/.test(f)) continue;
-      const d = lev(g, f);
-      if (d <= slack(Math.min(f.length, g.length)) && (!best || d < best.d)) best = { a, d };
+  for (const g of gs) {
+    for (const a of q.answers) {
+      for (const f of a.forms) {
+        if (f === g) return a;
+        if (/^\d+$/.test(f)) continue;
+        const d = lev(g, f);
+        if (d <= slack(Math.min(f.length, g.length)) && (!best || d < best.d)) best = { a, d };
+      }
     }
   }
   return best ? best.a : null;
@@ -173,8 +179,8 @@ class Longshots extends BaseGame {
       v.rows = rows.sort((a, b) => a.yards - b.yards || a.player.name.localeCompare(b.player.name));
       const said = new Set(Object.values(this.result).map((r) => r.answer).filter(Boolean));
       // Rare ones nobody went for, to show what was out there.
-      v.missed = shuffle(q.answers.filter((a) => a.tier >= 4 && !said.has(a.name))).slice(0, 3).map((a) => a.name);
-      if (v.missed.length < 3) v.missed = v.missed.concat(shuffle(q.answers.filter((a) => a.tier === 3 && !said.has(a.name))).slice(0, 3 - v.missed.length).map((a) => a.name));
+      const rare = (t) => shuffle(q.answers.filter((a) => a.tier === t && !said.has(a.name)));
+      v.missed = [...rare(5), ...rare(4), ...rare(3)].slice(0, 3).map((a) => ({ name: a.name, yards: YARDS[a.tier], band: BANDS[a.tier] }));
       v.count = q.answers.length;
     }
     if (['table', 'over'].includes(this.screen)) v.scores = this.scoreboard();

@@ -78,8 +78,9 @@ io.on('connection', (socket) => {
     r.update();
   };
 
-  socket.on('host:create', (_d, cb) => {
+  socket.on('host:create', (d = {}, cb) => {
     const r = rooms.create();
+    r.importHistory(d.history);
     attachHost(r);
     ack(cb, { ok: true, code: r.code, hostToken: r.hostToken });
   });
@@ -87,6 +88,7 @@ io.on('connection', (socket) => {
   socket.on('host:resume', (d = {}, cb) => {
     const r = rooms.get(d.code);
     if (!r || r.hostToken !== d.hostToken) return ack(cb, { error: 'Room not found' });
+    r.importHistory(d.history);
     attachHost(r);
     ack(cb, { ok: true, code: r.code, hostToken: r.hostToken });
   });

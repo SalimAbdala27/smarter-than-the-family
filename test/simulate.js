@@ -36,8 +36,10 @@ function act(b) {
     if (g.screen === 'finalVote' && !g.myVote && g.final.answers.length) once('hfv', () => send('vote', { pid: pick(g.final.answers).pid }));
   }
   if (g.id === 'stopthebus' && g.screen === 'write') {
-    g.categories.forEach((c, i) => once(`sb${g.round}${i}`, () => send('fill', { ci: i, value: `${g.letter}${pick(['ob', 'ella', 'onkey', 'ranada', 'ottle'])}` })));
-    if (b.name === 'ALI' && g.canStop) once(`stop${g.round}`, () => send('stop'));
+    // ALI and BEX write the same word (BEX as a plural) so it must count as shared; CHAZ writes only the letter.
+    const val = (i) => (b.name === 'CHAZ' ? g.letter : b.name === 'BEX' ? `${g.letter}ob${'abcdefgh'[i]}s` : b.name === 'ALI' ? `${g.letter}ob${'abcdefgh'[i]}` : `${g.letter}${pick(['ella', 'onkey', 'ranada', 'ottle'])}`);
+    g.categories.forEach((c, i) => once(`sb${g.round}${i}`, () => send('fill', { ci: i, value: val(i) })));
+    if (b.name === 'ALI' && g.canStop) once(`stop${g.round}`, () => setTimeout(() => send('stop'), 700));
   }
   if (g.id === 'imposter') {
     if (g.screen === 'reveal' && !g.amReady) once(`ir${g.round}`, () => send('ready'));
@@ -74,8 +76,11 @@ function act(b) {
     if (g.screen === 'pick' && !g.isArtist && !g.myPick) once(`ddp${g.round}-${g.di}`, () => send('pick', { id: pick(g.options.filter((o) => !o.mine)).id }));
   }
   if (g.id === 'stopthebus' && g.screen === 'review') {
-    const target = g.results.find((r) => r.id !== b.state.me.id && r.text);
-    if (target && Math.random() < 0.3) once(`v${g.round}${g.ci}`, () => send('veto', { pid: target.id }));
+    global.__stbReview = g.review;
+    g.review.forEach((cat) => {
+      const target = cat.results.find((r) => r.id !== b.state.me.id && r.text && r.name === 'DEV');
+      if (target && Math.random() < 0.3) once(`v${g.round}${cat.ci}`, () => send('veto', { pid: target.id, ci: cat.ci }));
+    });
   }
   if (g.id === 'pubquiz' && g.screen === 'chaseQ' && g.chase.question && g.chase.myAnswer == null) {
     once(`c${g.chase.n}`, () => send('answer', { choice: Math.random() < 0.6 ? 0 : Math.floor(Math.random() * 4) }));
@@ -89,6 +94,7 @@ async function playGame(host, bots, gameId, options) {
   global.__host = host;
   const seen = new Set();
   let finished;
+  let lastSkip = '';
   const done = new Promise((r) => { finished = r; });
   const onState = (st) => {
     const g = st.game;
@@ -96,7 +102,9 @@ async function playGame(host, bots, gameId, options) {
     seen.add(g.screen);
     // Host skips the "look at the screen" pauses so the test runs fast.
     if (['reveal', 'battleResult', 'scores', 'board', 'finalResult', 'chaseIntro', 'chaseReveal', 'review', 'roundScores', 'stopping', 'discuss', 'votereveal', 'roundResult', 'pickReveal', 'table', 'answer'].includes(g.screen) && !(g.id === 'saywhat' && g.screen === 'board' && false) && !(g.id === 'longshots' && g.screen === 'replay') && !(g.id === 'imposter' && g.screen === 'reveal')) {
-      setTimeout(() => host.emit('host:action', { type: 'next' }), 30);
+      // once per screen (a screen gets a new deadline each time it starts), so one screen is never skipped twice
+      const key = `${g.screen}|${g.deadline}|${g.round}|${g.n}|${g.qi}`;
+      if (key !== lastSkip) { lastSkip = key; setTimeout(() => host.emit('host:action', { type: 'next' }), 30); }
     }
     if (g.id === 'storytime' && g.screen === 'results') finished(st);
     if (g.id === 'awards' && ['intro', 'award'].includes(g.screen)) setTimeout(() => host.emit('host:action', { type: 'next' }), 30);
@@ -174,6 +182,13 @@ async function playGame(host, bots, gameId, options) {
   console.log('Stop the Bus ✓ screens:', [...r.seen].join(' → '));
   console.log('    scores:', r.st.game.scores.map((x) => `${x.name} ${x.score}`).join(', '));
   if (!r.st.game.scores.some((x) => x.score > 0)) { console.log(JSON.stringify(r.st.game).slice(0, 600)); throw new Error('nobody scored in stop the bus'); }
+  const rv = global.__stbReview || [];
+  if (rv.length !== 8) throw new Error(`review should show all 8 categories at once, got ${rv.length}`);
+  const by = (n) => rv.map((c) => c.results.find((x) => x.name === n));
+  if (!by('CHAZ').every((x) => x.status === 'too-short' && x.points === 0)) { console.log(JSON.stringify(by('CHAZ'))); throw new Error('one-letter answers should score nothing'); }
+  if (!by('ALI').every((x) => x.shared) || !by('BEX').every((x) => x.shared)) { console.log(JSON.stringify(rv.map((c) => c.results.map((x) => [x.name, x.text, x.status, x.shared])))); throw new Error('Bob and Bobs should count as the same answer'); }
+  if (r.st.game.scores.find((x) => x.name === 'CHAZ').score !== 0) throw new Error('CHAZ should have 0');
+  console.log('    one-letter answers score 0 ✓, plurals count as shared ✓');
 
   await emit(host, 'host:action', { type: 'lobby' });
   r = await playGame(host, bots, 'imposter', { rounds: 3, passes: 2 });
