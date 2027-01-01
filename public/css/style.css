@@ -1083,3 +1083,10 @@ body.host .host-foot .btn.ghost { background: var(--panel); }
 .stb-rp { display: flex; flex-direction: column; align-items: center; font-size: .9em; }
 .stb-rp .rp-av, .stb-rp img.av3d { width: 4.2em; height: 4.7em; }
 .stb-rp span { font-family: var(--display); color: var(--yellow); }
+
+/* Stop the Bus: "Done checking" */
+.stb-done-bar { position: sticky; bottom: 0; padding: 12px 0 6px; margin-top: 10px; background: linear-gradient(transparent, var(--bg) 30%); }
+.stb-done-wait { background: var(--panel); border-radius: 14px; padding: 12px; text-align: center; font-weight: 700; }
+.stb-checking { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; align-items: center; margin-bottom: 1vh; font-weight: 700; }
+.stb-checking .who { display: inline-flex; align-items: center; gap: 6px; background: var(--panel); border-radius: 999px; padding: 2px 12px 2px 4px; }
+.stb-checking .who .tiny, .stb-checking .who svg, .stb-checking .who img { width: 1.8em; height: 1.8em; }

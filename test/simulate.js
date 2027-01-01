@@ -82,6 +82,8 @@ function act(b) {
       const target = cat.results.find((r) => r.id !== b.state.me.id && r.text && r.name === 'DEV');
       if (target && Math.random() < 0.3) once(`v${g.round}${cat.ci}`, () => send('veto', { pid: target.id, ci: cat.ci }));
     });
+    // everyone taps Done checking, which should end the review early
+    if (!g.myDone) once(`rd${g.round}`, () => setTimeout(() => send('reviewDone'), 300));
   }
   if (g.id === 'pubquiz' && g.screen === 'chaseQ' && g.chase.question && g.chase.myAnswer == null) {
     once(`c${g.chase.n}`, () => send('answer', { choice: Math.random() < 0.6 ? 0 : Math.floor(Math.random() * 4) }));
@@ -102,7 +104,7 @@ async function playGame(host, bots, gameId, options) {
     if (!g) return;
     seen.add(g.screen);
     // Host skips the "look at the screen" pauses so the test runs fast.
-    if (['reveal', 'battleResult', 'scores', 'board', 'finalResult', 'chaseIntro', 'chaseReveal', 'review', 'roundScores', 'stopping', 'discuss', 'votereveal', 'roundResult', 'pickReveal', 'table', 'answer'].includes(g.screen) && !(g.id === 'saywhat' && g.screen === 'board' && false) && !(g.id === 'longshots' && g.screen === 'replay') && !(g.id === 'imposter' && g.screen === 'reveal')) {
+    if (['reveal', 'battleResult', 'scores', 'board', 'finalResult', 'chaseIntro', 'chaseReveal', 'review', 'roundScores', 'stopping', 'discuss', 'votereveal', 'roundResult', 'pickReveal', 'table', 'answer'].includes(g.screen) && !(g.id === 'saywhat' && g.screen === 'board' && false) && !(g.id === 'longshots' && g.screen === 'replay') && !(g.id === 'imposter' && g.screen === 'reveal') && !(g.id === 'stopthebus' && g.screen === 'review')) {
       // once per screen (a screen gets a new deadline each time it starts), so one screen is never skipped twice
       const key = `${g.screen}|${g.deadline}|${g.round}|${g.n}|${g.qi}`;
       if (key !== lastSkip) { lastSkip = key; setTimeout(() => host.emit('host:action', { type: 'next' }), 30); }

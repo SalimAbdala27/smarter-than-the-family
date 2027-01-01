@@ -36,9 +36,11 @@ function pickLetter(avoid) {
 }
 const WRITE_MS = 120000;
 const STOP_MS = 6000;
-const REVIEW_BASE_MS = 20000; // the review screen gets more time with more players
-const REVIEW_PER_PLAYER_MS = 3000;
-const REVIEW_MAX_MS = 45000;
+// Plenty of time to check answers. It ends early once everyone taps "Done checking".
+const REVIEW_BASE_MS = 90000;
+const REVIEW_PER_PLAYER_MS = 5000;
+const REVIEW_MAX_MS = 150000;
+const ALL_DONE_MS = 1500; // short pause after the last person taps Done, so their last 👎 shows
 const SCORES_MS = 9000;
 const PER_ROUND = 8;
 
@@ -104,6 +106,7 @@ class StopTheBus extends BaseGame {
   startReview() {
     this.clearTimer();
     this.screen = 'review';
+    this.doneChecking = new Set();
     this.timer(Math.min(REVIEW_MAX_MS, REVIEW_BASE_MS + REVIEW_PER_PLAYER_MS * this.players.length), () => this.scoreRound());
   }
 
@@ -169,8 +172,14 @@ class StopTheBus extends BaseGame {
       const k = `${ci}:${d.pid}`;
       const set = this.vetoes[k] || (this.vetoes[k] = new Set());
       if (set.has(p.id)) set.delete(p.id); else set.add(p.id);
+    } else if (type === 'reviewDone' && this.screen === 'review') {
+      this.doneChecking.add(p.id);
+      if (!this.stillChecking().length) this.timer(ALL_DONE_MS, () => this.scoreRound());
     }
   }
+
+  // Connected players who haven't tapped "Done checking" yet.
+  stillChecking() { return this.players.filter((p) => p.connected !== false && !this.doneChecking.has(p.id)); }
 
   onHostAction(type) {
     if (type !== 'skip' && type !== 'next') return;
@@ -188,7 +197,11 @@ class StopTheBus extends BaseGame {
       v.progress = this.players.map((p) => ({ ...this.pub(p), done: (this.answers[p.id] || []).filter((a, i) => a && firstLetter(a) === this.letter && i < this.categories.length).length, total: this.categories.length }));
       v.stoppedBy = this.pub(this.player(this.stoppedBy));
     }
-    if (this.screen === 'review') v.review = this.categories.map((c, ci) => ({ ci, category: c, results: this.categoryResults(ci) }));
+    if (this.screen === 'review') {
+      v.review = this.categories.map((c, ci) => ({ ci, category: c, results: this.categoryResults(ci) }));
+      v.checking = this.stillChecking().map((p) => this.pub(p));
+      v.checked = this.players.filter((p) => this.doneChecking.has(p.id)).length;
+    }
     if (this.screen === 'roundScores') {
       v.roundPoints = this.players.map((p) => ({ ...this.pub(p), points: this.roundPoints[p.id] || 0, stopped: p.id === this.stoppedBy })).sort((a, b) => b.points - a.points);
     }
@@ -206,6 +219,8 @@ class StopTheBus extends BaseGame {
     }
     if (this.screen === 'review') {
       v.review = this.categories.map((c, ci) => ({ ci, category: c, results: this.categoryResults(ci).map((r) => ({ ...r, myVeto: !!(this.vetoes[`${ci}:${r.id}`] && this.vetoes[`${ci}:${r.id}`].has(p.id)) })) }));
+      v.myDone = this.doneChecking.has(p.id);
+      v.checking = this.stillChecking().filter((x) => x.id !== p.id).map((x) => x.name);
     }
     if (this.screen === 'roundScores') v.myPoints = this.roundPoints[p.id] || 0;
     if (['roundScores', 'over'].includes(this.screen)) v.scores = this.scoreboard();

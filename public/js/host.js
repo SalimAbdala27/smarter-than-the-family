@@ -406,7 +406,10 @@
         const label = { blank: '—', 'too-short': 'one letter', 'wrong-letter': 'wrong letter', vetoed: '👎 out' };
         return `${timerBar()}
         <div class="row" style="justify-content:center;gap:14px;margin-bottom:.4vh"><span class="stb-letter small">${esc(g.letter)}</span><span class="big-q" style="margin:0">Round ${g.round} answers</span></div>
-        <p class="center dim" style="margin:0 0 1vh">Dodgy answer? Tap 👎 on your phone. More than half of you and it scores nothing. One-letter answers don't count.</p>
+        <p class="center dim" style="margin:0 0 .6vh">Dodgy answer? Tap 👎 on your phone. More than half of you and it scores nothing. One-letter answers don't count.</p>
+        <div class="stb-checking">${g.checking.length
+    ? `Still checking (${g.checked}/${g.checked + g.checking.length} done): ${g.checking.map((p) => `<span class="who">${avatar(p, 'idle', 'tiny')}${esc(p.name)}</span>`).join('')}`
+    : '✅ Everyone\'s done checking!'}</div>
         <div class="stb-grid" style="--cols:${people.length}">
           <div class="stb-gh"></div>${people.map((r) => `<div class="stb-gh">${avatar(r, 'idle', 'tiny')}<span>${esc(r.name)}</span></div>`).join('')}
           ${g.review.map((cat, ri) => `<div class="stb-gc">${esc(cat.category)}</div>${cat.results.map((r, i) => `
