@@ -1090,3 +1090,23 @@ body.host .host-foot .btn.ghost { background: var(--panel); }
 .stb-checking { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; align-items: center; margin-bottom: 1vh; font-weight: 700; }
 .stb-checking .who { display: inline-flex; align-items: center; gap: 6px; background: var(--panel); border-radius: 999px; padding: 2px 12px 2px 4px; }
 .stb-checking .who .tiny, .stb-checking .who svg, .stb-checking .who img { width: 1.8em; height: 1.8em; }
+
+/* Stop the Bus: one category at a time */
+.stb-dots { display: flex; justify-content: center; gap: 8px; margin: 1.2vh 0 .4vh; }
+.stb-dots i { width: 14px; height: 14px; border-radius: 50%; background: var(--panel); box-shadow: inset 0 0 0 2px var(--line); }
+.stb-dots i.done { background: var(--teal, #2ec4b6); box-shadow: none; }
+.stb-dots i.now { background: var(--yellow); box-shadow: none; transform: scale(1.3); }
+.stb-catname { margin: .6vh 0 2.4vh; font-size: 3.2em; color: var(--yellow); }
+.stb-one { display: grid; grid-template-columns: repeat(min(var(--n), 5), minmax(0, 1fr)); gap: 1.4vw; max-width: 80em; margin: 0 auto; }
+.stb-card { background: #fffdf6; color: #1b1433; border-radius: 22px; padding: 1.4vh 1vw 1.6vh; text-align: center; box-shadow: 0 8px 0 rgba(0,0,0,.25); }
+.stb-card .pic { width: 4.2em; height: 4.2em; margin: 0 auto; }
+.stb-card .pic > * { width: 100%; height: 100%; }
+.stb-card .nm { font-weight: 800; font-size: 1.1em; }
+.stb-card .ans { font-family: var(--display); font-size: 2em; line-height: 1.1; margin: .4vh 0; overflow-wrap: anywhere; }
+.stb-card .pts { font-weight: 700; color: #2b8a3e; }
+.stb-card.shared .pts { color: #b7791f; }
+.stb-card.blank, .stb-card.too-short, .stb-card.wrong-letter, .stb-card.vetoed { opacity: .5; }
+.stb-card.blank .pts, .stb-card.too-short .pts, .stb-card.wrong-letter .pts, .stb-card.vetoed .pts { color: #7a6f99; }
+.stb-card.vetoed .ans { text-decoration: line-through; }
+.stb-row.big .grow small { display: block; font-size: .75em; opacity: .7; font-weight: 700; }
+.stb-row.big .grow b { font-size: 1.25em; }

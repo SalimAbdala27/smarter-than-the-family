@@ -488,18 +488,21 @@
     stopthebus: {
       write: (g) => stbForm(g),
       stopping: (g) => stbForm(g),
-      review: (g) => `${timer()}<div class="counter" style="text-align:left">Letter <b>${esc(g.letter)}</b> · all ${g.categories.length} categories</div>
-        <h1>Check the answers</h1><p class="dim" style="margin-top:0">Tap 👎 on any answer you don't accept, then tap <b>Done checking</b>. It moves on when everyone's done.</p>
-        ${g.review.map((cat) => `<div class="stb-cat"><div class="stb-cat-h">${esc(cat.category)}</div>
-          ${cat.results.filter((r) => r.status !== 'blank').map((r) => `
-          <div class="stb-row ${r.status}">
+      review: (g) => {
+        const rows = g.results.filter((r) => r.status !== 'blank');
+        return `${timer()}<div class="counter" style="text-align:left">Letter <b>${esc(g.letter)}</b> · category ${g.catN} of ${g.catOf}</div>
+        <h1 style="margin-bottom:4px">${esc(g.category)}</h1>
+        <p class="dim" style="margin-top:0">Tap 👎 on any answer you don't accept.</p>
+        ${rows.map((r) => `
+          <div class="stb-row big ${r.status}">
             <span class="dot" style="background:${r.colour}"></span>
-            <span class="grow"><b>${esc(r.name)}</b> ${esc(r.text)}${r.status === 'too-short' ? ' <span class="dim">(one letter)</span>' : ''}${r.status === 'wrong-letter' ? ' <span class="dim">(wrong letter)</span>' : ''}</span>
-            ${r.id === state.me.id ? `<span class="dim">you${r.vetoes ? ` · 👎${r.vetoes}` : ''}</span>` : r.status !== 'wrong-letter' && r.status !== 'too-short' ? `<button class="veto ${r.myVeto ? 'on' : ''}" data-veto="${r.id}" data-vci="${cat.ci}">👎${r.vetoes ? ` ${r.vetoes}` : ''}</button>` : ''}
-          </div>`).join('') || '<div class="dim" style="padding:4px 2px">Nobody put anything</div>'}</div>`).join('')}
+            <span class="grow"><small>${esc(r.name)}</small><b>${esc(r.text)}</b>${r.status === 'too-short' ? ' <span class="dim">(one letter)</span>' : ''}${r.status === 'wrong-letter' ? ' <span class="dim">(wrong letter)</span>' : ''}</span>
+            ${r.id === state.me.id ? `<span class="dim">you${r.vetoes ? ` · 👎${r.vetoes}` : ''}</span>` : r.status !== 'wrong-letter' && r.status !== 'too-short' ? `<button class="veto ${r.myVeto ? 'on' : ''}" data-veto="${r.id}" data-vci="${g.ci}">👎${r.vetoes ? ` ${r.vetoes}` : ''}</button>` : ''}
+          </div>`).join('')}
         <div class="stb-done-bar">${g.myDone
-    ? `<div class="stb-done-wait">✅ Done! ${g.checking.length ? `Waiting for ${esc(g.checking.join(', '))}` : 'Moving on…'}<br><span class="dim">You can still tap 👎 until it moves on</span></div>`
-    : '<button class="btn block" data-me="reviewDone">✅ Done checking</button>'}</div>`,
+    ? `<div class="stb-done-wait">👍 ${g.checking.length ? `Waiting for ${esc(g.checking.join(', '))}` : 'Next one…'}<br><span class="dim">You can still tap 👎 until it moves on</span></div>`
+    : '<button class="btn block" data-me="reviewDone">👍 All good</button>'}</div>`;
+      },
       roundScores: (g) => `<h1>+${g.myPoints} this round</h1>${scoreboard(g.scores)}`,
       over: (g) => `<h1>Final scores</h1>${scoreboard(g.scores)}`,
     },

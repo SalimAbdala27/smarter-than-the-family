@@ -224,7 +224,7 @@
 
   function drawFoot(g) {
     const canSkip = !['over', 'results', 'loading', 'finale'].includes(g.screen);
-    const label = { write: 'Skip writing', finalWrite: 'Skip writing', question: 'Reveal answer', battle: 'End voting', finalVote: 'End voting', vote: 'End voting', reveal: g.id === 'storytime' ? 'Go to voting' : 'Next', chaseIntro: 'Start the chase', chaseQ: 'Reveal answer', stopping: 'Go to answers' }[g.screen] || 'Next';
+    const label = { write: 'Skip writing', finalWrite: 'Skip writing', question: 'Reveal answer', battle: 'End voting', finalVote: 'End voting', vote: 'End voting', reveal: g.id === 'storytime' ? 'Go to voting' : 'Next', chaseIntro: 'Start the chase', chaseQ: 'Reveal answer', stopping: 'Go to answers', review: 'Next category' }[g.screen] || 'Next';
     const impLabels = { reveal: 'Start clues', clue: 'Skip turn', discuss: 'Start voting', votereveal: 'Next', guess: 'Time up' };
     const label2 = g.id === 'stopthebus' && g.screen === 'write' ? 'Stop the bus now' : g.id === 'imposter' && impLabels[g.screen] ? impLabels[g.screen] : label;
     foot.innerHTML = `
@@ -400,24 +400,26 @@
     stopthebus: {
       write: (g) => stbWrite(g),
       stopping: (g) => stbWrite(g),
-      // Every category at once: a row per category, a column per player.
+      // One category at a time: a big card per player.
       review: (g) => {
-        const people = g.review[0] ? g.review[0].results : [];
-        const label = { blank: '—', 'too-short': 'one letter', 'wrong-letter': 'wrong letter', vetoed: '👎 out' };
+        const label = { blank: 'nothing', 'too-short': 'one letter', 'wrong-letter': 'wrong letter', vetoed: '👎 out' };
+        const total = g.checked + g.checking.length;
         return `${timerBar()}
-        <div class="row" style="justify-content:center;gap:14px;margin-bottom:.4vh"><span class="stb-letter small">${esc(g.letter)}</span><span class="big-q" style="margin:0">Round ${g.round} answers</span></div>
-        <p class="center dim" style="margin:0 0 .6vh">Dodgy answer? Tap 👎 on your phone. More than half of you and it scores nothing. One-letter answers don't count.</p>
+        <div class="row" style="justify-content:center;gap:14px"><span class="stb-letter small">${esc(g.letter)}</span>
+          <span class="kicker" style="margin:0">ROUND ${g.round} · CATEGORY ${g.catN} OF ${g.catOf}</span></div>
+        <div class="stb-dots">${Array.from({ length: g.catOf }, (_, i) => `<i class="${i < g.catN - 1 ? 'done' : i === g.catN - 1 ? 'now' : ''}"></i>`).join('')}</div>
+        <div class="big-q stb-catname pop" data-a="cat-${g.gid}-${g.round}-${g.ci}">${esc(g.category)}</div>
+        <div class="stb-one" style="--n:${g.results.length}">${g.results.map((r, i) => `
+          <div class="stb-card ${r.status} ${r.shared ? 'shared' : ''} rise" style="animation-delay:${i * 70}ms">
+            <div class="pic">${avatar(r, r.status === 'ok' ? 'happy' : r.status === 'vetoed' ? 'sad' : 'idle', 'tiny')}</div>
+            <div class="nm" style="color:${r.colour}">${esc(r.name)}</div>
+            <div class="ans">${r.text && r.status !== 'blank' ? esc(r.text) : '—'}</div>
+            <div class="pts">${r.status === 'ok' ? `+${r.points}${r.shared ? ' · same answer' : ''}` : label[r.status] || ''}${r.vetoes && r.status !== 'vetoed' ? ` · 👎${r.vetoes}` : ''}</div>
+          </div>`).join('')}</div>
+        <p class="center dim" style="margin:1.2vh 0 .6vh">Dodgy answer? Tap 👎 on your phone. More than half of you and it scores nothing. Happy? Tap 👍 All good.</p>
         <div class="stb-checking">${g.checking.length
-    ? `Still checking (${g.checked}/${g.checked + g.checking.length} done): ${g.checking.map((p) => `<span class="who">${avatar(p, 'idle', 'tiny')}${esc(p.name)}</span>`).join('')}`
-    : '✅ Everyone\'s done checking!'}</div>
-        <div class="stb-grid" style="--cols:${people.length}">
-          <div class="stb-gh"></div>${people.map((r) => `<div class="stb-gh">${avatar(r, 'idle', 'tiny')}<span>${esc(r.name)}</span></div>`).join('')}
-          ${g.review.map((cat, ri) => `<div class="stb-gc">${esc(cat.category)}</div>${cat.results.map((r, i) => `
-            <div class="stb-cell ${r.status} ${r.shared ? 'shared' : ''} rise" style="animation-delay:${(ri * people.length + i) * 25}ms">
-              <span class="txt">${r.text && r.status !== 'blank' ? esc(r.text) : '—'}</span>
-              <span class="pts">${r.status === 'ok' ? `+${r.points}${r.shared ? ' same' : ''}` : label[r.status] || ''}${r.vetoes && r.status !== 'vetoed' ? ` · 👎${r.vetoes}` : ''}</span>
-            </div>`).join('')}`).join('')}
-        </div>`;
+    ? `Waiting for (${g.checked}/${total}): ${g.checking.map((p) => `<span class="who">${avatar(p, 'idle', 'tiny')}${esc(p.name)}</span>`).join('')}`
+    : '✅ Everyone\'s happy!'}</div>`;
       },
       roundScores: (g) => `<div class="banner">ROUND ${g.round} SCORES</div>
         <div class="stb-round">${g.roundPoints.map((r, i) => `<span class="stb-rp pop" style="animation-delay:${i * 0.12}s">${avatar(r, i === 0 && r.points > 0 ? 'happy' : r.points === 0 ? 'sad' : 'idle', 'rp-av')}<b>${esc(r.name)}</b><span>+${r.points}${r.stopped ? ' 🚌' : ''}</span></span>`).join('')}</div>

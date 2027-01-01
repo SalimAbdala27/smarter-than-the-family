@@ -2,7 +2,8 @@
 // Stop the Bus (a.k.a. Name, Place, Animal, Thing).
 // A random letter; everyone fills in one answer per category starting with it.
 // First to fill every box can STOP THE BUS: everyone else gets 5 seconds.
-// Then every category is reviewed together on one screen and players can 👎 dodgy answers.
+// Then the categories are checked one at a time (skipping any with nothing to check) and players can 👎 dodgy answers.
+// Each category moves on as soon as everyone taps "All good".
 // Scoring: unique valid answer 10, shared answer 5, blank / one letter / wrong letter / vetoed 0.
 // "Shared" ignores plurals and small typos, so Dogs and dog (or Mancheter and Manchester) count as the same answer.
 const { BaseGame, shuffle, clean } = require('./base');
@@ -36,11 +37,11 @@ function pickLetter(avoid) {
 }
 const WRITE_MS = 120000;
 const STOP_MS = 6000;
-// Plenty of time to check answers. It ends early once everyone taps "Done checking".
-const REVIEW_BASE_MS = 90000;
-const REVIEW_PER_PLAYER_MS = 5000;
-const REVIEW_MAX_MS = 150000;
-const ALL_DONE_MS = 1500; // short pause after the last person taps Done, so their last 👎 shows
+// One category at a time. Each ends early once everyone taps "All good".
+const CAT_BASE_MS = 15000;
+const CAT_PER_PLAYER_MS = 2000;
+const CAT_MAX_MS = 30000;
+const ALL_DONE_MS = 900; // short pause after the last person taps, so their last 👎 shows
 const SCORES_MS = 9000;
 const PER_ROUND = 8;
 
@@ -102,12 +103,23 @@ class StopTheBus extends BaseGame {
 
   canStop(pid) { return this.filledCount(pid) >= this.needToStop; }
 
-  // Every category on one screen, so a round's review takes one pass instead of eight.
+  // Check the categories one at a time. Categories where nobody has a proper answer are skipped.
   startReview() {
     this.clearTimer();
+    this.reviewList = this.categories.map((_, ci) => ci).filter((ci) => this.players.some((p) => ['ok', 'vetoed'].includes(this.status(ci, p.id))));
+    this.ri = -1;
+    this.nextCategory();
+  }
+
+  nextCategory() {
+    this.clearTimer();
+    this.ri += 1;
+    if (this.ri >= this.reviewList.length) return this.scoreRound();
     this.screen = 'review';
+    this.ci = this.reviewList[this.ri];
     this.doneChecking = new Set();
-    this.timer(Math.min(REVIEW_MAX_MS, REVIEW_BASE_MS + REVIEW_PER_PLAYER_MS * this.players.length), () => this.scoreRound());
+    this.timer(Math.min(CAT_MAX_MS, CAT_BASE_MS + CAT_PER_PLAYER_MS * this.players.length), () => this.nextCategory());
+    return undefined;
   }
 
   // Validity for one answer: right letter and not vetoed by more than half of the other players.
@@ -168,14 +180,18 @@ class StopTheBus extends BaseGame {
       this.timer(STOP_MS, () => this.startReview());
     } else if (type === 'veto' && this.screen === 'review') {
       const ci = Number(d.ci);
-      if (d.pid === p.id || !this.player(d.pid) || !(ci >= 0 && ci < this.categories.length)) return;
+      if (d.pid === p.id || !this.player(d.pid) || ci !== this.ci) return;
       const k = `${ci}:${d.pid}`;
       const set = this.vetoes[k] || (this.vetoes[k] = new Set());
       if (set.has(p.id)) set.delete(p.id); else set.add(p.id);
     } else if (type === 'reviewDone' && this.screen === 'review') {
       this.doneChecking.add(p.id);
-      if (!this.stillChecking().length) this.timer(ALL_DONE_MS, () => this.scoreRound());
+      if (!this.stillChecking().length) this.timer(ALL_DONE_MS, () => this.nextCategory());
     }
+  }
+
+  reviewCommon() {
+    return { ci: this.ci, category: this.categories[this.ci], catN: this.ri + 1, catOf: this.reviewList.length, skipped: this.categories.length - this.reviewList.length };
   }
 
   // Connected players who haven't tapped "Done checking" yet.
@@ -187,7 +203,7 @@ class StopTheBus extends BaseGame {
       this.screen = 'stopping';
       this.timer(STOP_MS, () => this.startReview());
     } else if (this.screen === 'stopping') this.startReview();
-    else if (this.screen === 'review') this.scoreRound();
+    else if (this.screen === 'review') this.nextCategory();
     else if (this.screen === 'roundScores') this.nextRound();
   }
 
@@ -198,7 +214,8 @@ class StopTheBus extends BaseGame {
       v.stoppedBy = this.pub(this.player(this.stoppedBy));
     }
     if (this.screen === 'review') {
-      v.review = this.categories.map((c, ci) => ({ ci, category: c, results: this.categoryResults(ci) }));
+      Object.assign(v, this.reviewCommon());
+      v.results = this.categoryResults(this.ci);
       v.checking = this.stillChecking().map((p) => this.pub(p));
       v.checked = this.players.filter((p) => this.doneChecking.has(p.id)).length;
     }
@@ -218,7 +235,8 @@ class StopTheBus extends BaseGame {
       v.stoppedBy = this.pub(this.player(this.stoppedBy));
     }
     if (this.screen === 'review') {
-      v.review = this.categories.map((c, ci) => ({ ci, category: c, results: this.categoryResults(ci).map((r) => ({ ...r, myVeto: !!(this.vetoes[`${ci}:${r.id}`] && this.vetoes[`${ci}:${r.id}`].has(p.id)) })) }));
+      Object.assign(v, this.reviewCommon());
+      v.results = this.categoryResults(this.ci).map((r) => ({ ...r, myVeto: !!(this.vetoes[`${this.ci}:${r.id}`] && this.vetoes[`${this.ci}:${r.id}`].has(p.id)) }));
       v.myDone = this.doneChecking.has(p.id);
       v.checking = this.stillChecking().filter((x) => x.id !== p.id).map((x) => x.name);
     }

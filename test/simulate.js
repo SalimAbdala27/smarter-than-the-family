@@ -77,13 +77,13 @@ function act(b) {
     if (g.screen === 'pick' && !g.isArtist && !g.myPick) once(`ddp${g.round}-${g.di}`, () => send('pick', { id: pick(g.options.filter((o) => !o.mine)).id }));
   }
   if (g.id === 'stopthebus' && g.screen === 'review') {
-    global.__stbReview = g.review;
-    g.review.forEach((cat) => {
-      const target = cat.results.find((r) => r.id !== b.state.me.id && r.text && r.name === 'DEV');
-      if (target && Math.random() < 0.3) once(`v${g.round}${cat.ci}`, () => send('veto', { pid: target.id, ci: cat.ci }));
-    });
-    // everyone taps Done checking, which should end the review early
-    if (!g.myDone) once(`rd${g.round}`, () => setTimeout(() => send('reviewDone'), 300));
+    // one category at a time: remember each, so the test can check them all afterwards
+    global.__stbReview = global.__stbReview || {};
+    if (g.round === 1) global.__stbReview[g.ci] = { ci: g.ci, category: g.category, results: g.results };
+    const target = g.results.find((r) => r.id !== b.state.me.id && r.text && r.name === 'DEV');
+    if (target && Math.random() < 0.3) once(`v${g.round}${g.ci}`, () => send('veto', { pid: target.id, ci: g.ci }));
+    // everyone taps All good, which moves on to the next category
+    if (!g.myDone) once(`rd${g.round}-${g.ci}`, () => setTimeout(() => send('reviewDone'), 150));
   }
   if (g.id === 'pubquiz' && g.screen === 'chaseQ' && g.chase.question && g.chase.myAnswer == null) {
     once(`c${g.chase.n}`, () => send('answer', { choice: Math.random() < 0.6 ? 0 : Math.floor(Math.random() * 4) }));
@@ -185,8 +185,8 @@ async function playGame(host, bots, gameId, options) {
   console.log('Stop the Bus ✓ screens:', [...r.seen].join(' → '));
   console.log('    scores:', r.st.game.scores.map((x) => `${x.name} ${x.score}`).join(', '));
   if (!r.st.game.scores.some((x) => x.score > 0)) { console.log(JSON.stringify(r.st.game).slice(0, 600)); throw new Error('nobody scored in stop the bus'); }
-  const rv = global.__stbReview || [];
-  if (rv.length !== 8) throw new Error(`review should show all 8 categories at once, got ${rv.length}`);
+  const rv = Object.values(global.__stbReview || {}).sort((a, b) => a.ci - b.ci);
+  if (rv.length !== 8) throw new Error(`every category should be checked one at a time, got ${rv.length}`);
   const by = (n) => rv.map((c) => c.results.find((x) => x.name === n));
   if (!by('CHAZ').every((x) => x.status === 'too-short' && x.points === 0)) { console.log(JSON.stringify(by('CHAZ'))); throw new Error('one-letter answers should score nothing'); }
   if (!r.seen.has('stopping')) throw new Error('ALI filled 6 of 8 and should have been able to stop the bus');
